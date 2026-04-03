@@ -1,7 +1,7 @@
 # <Team crude_classifiers >
 
 ## Members
-- María Hernández Velástegui <nmariahernandezv@uchicago.edu>
+- María Hernández Velástegui <mariahernandezv@uchicago.edu>
 - Jocelyn Sánchez Mendoza <jocelynsanchez@uchicago.edu>
 - Gabriela Medrano Torres <ngmedranotorres@uchicago.edu>
 - Luis E. Santos Burgoa <lsantosb@uchicago.edu>
