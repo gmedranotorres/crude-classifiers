@@ -2,9 +2,9 @@
 
 ## Members
 - María Hernández Velástegui <mariahernandezv@uchicago.edu>
-- Jocelyn Sánchez Mendoza <jocelynsanchez@uchicago.edu>
+- Brenda Jocelyn Sánchez Mendoza <jocelynsanchez@uchicago.edu>
 - Gabriela Norley Medrano Torres <gmedranotorres@uchicago.edu>
-- Luis E. Santos Burgoa <lsantosb@uchicago.edu>
+- Luis Emilio Santos Burgoa <lsantosb@uchicago.edu>
 
 ## Proposal
 
