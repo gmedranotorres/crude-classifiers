@@ -3,12 +3,8 @@ GDELT Data Extraction Script
 =============================
 Downloads immigration-related news articles from GDELT via BigQuery.
 
-SAFETY FEATURES:
-- Dry-run cost estimation before running queries
-- Confirmation prompt before expensive operations
-- Configurable columns to reduce data scanned
 
-Run: python gdelt_extraction.py
+Run: python gdelt.py (try options below to check cost)
 Options:
   --dry-run      Show estimated cost without running queries
   --no-confirm   Skip confirmation prompts
