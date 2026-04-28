@@ -1,7 +1,7 @@
 """
 GDELT Data Extraction Script
 =============================
-Downloads immigration-related news articles from GDELT via BigQuery.
+Downloads oil-related news articles from GDELT via BigQuery.
 
 
 Run: python gdelt.py (try options below to check cost)
@@ -23,11 +23,11 @@ from google.oauth2 import service_account
 # CONFIGURATION
 # =============================================================================
 
-PROJECT_ID = "projectbreakingbureau"
-KEY_PATH = "credentials/projectbreakingbureau-e5bbecf6c72a.json"
+PROJECT_ID = "gdelt-oil-analysis"
+KEY_PATH = "credentials/gdelt-oil-analysis-fbbcd18e89f8.json"
 
 # Years to download (modify as needed)
-YEARS = [2023, 2024, 2025]
+YEARS = [2021, 2022, 2023, 2024, 2025]
 
 # Cost per TB scanned (BigQuery on-demand pricing)
 COST_PER_TB = 6.25
@@ -87,14 +87,12 @@ COLUMNS = [
 # Add or remove themes to filter articles
 
 THEMES = [
-    "IMMIGRATION",
-    "REFUGEE",
-    "BORDER",
-    "MIGRANT",
-    "DEPORTATION",
-    "ASYLUM",
-    "TARIFF",
+    "OIL",
+    "CRUDE",
+    "PETROLEUM",
+    "OPEC",
 ]
+
 
 # -----------------------------------------------------------------------------
 # US NEWS SOURCES
@@ -155,26 +153,45 @@ def setup_dataset(client):
 
 
 def build_query(year):
-    """Build GDELT query for a specific year."""
     start_date = f"{year}0101000000"
     end_date = f"{year + 1}0101000000"
-    
-    # Build column list
-    columns_str = ",\n        ".join(COLUMNS)
-    
-    # Build theme filters
-    theme_filters = " OR ".join([f"UPPER(Themes) LIKE '%{theme}%'" for theme in THEMES])
+
+    theme_filters = " OR ".join([
+        f"UPPER(V2Themes) LIKE '%{theme}%'" for theme in THEMES
+    ])
 
     query = f"""
     SELECT
-        {columns_str}
+        CAST(SUBSTR(CAST(DATE AS STRING), 1, 8) AS INT64) AS date,
+        COUNT(*) AS gdelt_oil_news_count,
+        AVG(CAST(SPLIT(V2Tone, ',')[OFFSET(0)] AS FLOAT64)) AS gdelt_oil_avg_tone,
+        AVG(
+            CASE
+                WHEN (
+                    UPPER(V2Themes) LIKE '%IRAN%' OR
+                    UPPER(V2Themes) LIKE '%UKRAINE%' OR
+                    UPPER(V2Themes) LIKE '%WAR%' OR
+                    UPPER(V2Themes) LIKE '%CONFLICT%' OR
+                    UPPER(V2Themes) LIKE '%SANCTION%'
+                )
+                THEN CAST(SPLIT(V2Tone, ',')[OFFSET(0)] AS FLOAT64)
+                ELSE NULL
+            END
+        ) AS gdelt_geopolitical_oil_tone,
+        COUNTIF(
+            UPPER(V2Themes) LIKE '%IRAN%' OR
+            UPPER(V2Themes) LIKE '%UKRAINE%' OR
+            UPPER(V2Themes) LIKE '%WAR%' OR
+            UPPER(V2Themes) LIKE '%CONFLICT%' OR
+            UPPER(V2Themes) LIKE '%SANCTION%'
+        ) AS gdelt_geopolitical_oil_count
     FROM `gdelt-bq.gdeltv2.gkg`
     WHERE
         ({theme_filters})
-        AND Locations LIKE '%United States%'
-        AND SourceCommonName IN ({US_SOURCES})
         AND DATE >= {start_date}
         AND DATE < {end_date}
+    GROUP BY date
+    ORDER BY date
     """
     return query
 
@@ -240,7 +257,7 @@ def download_year(client, year):
     print(f"Estimated: {format_bytes(bytes_processed)} → ${cost:.2f}")
 
     # Save to a destination table first
-    table_id = f"{PROJECT_ID}.gdelt_data.immigration_us_{year}"
+    table_id = f"{PROJECT_ID}.gdelt_data.oil_daily_{year}"
     job_config = bigquery.QueryJobConfig(
         destination=table_id,
         write_disposition="WRITE_TRUNCATE"
@@ -274,7 +291,7 @@ def download_year(client, year):
 def main():
     """Download GDELT immigration news data."""
     # Parse command line arguments
-    parser = argparse.ArgumentParser(description="Download GDELT immigration news data")
+    parser = argparse.ArgumentParser(description="Download GDELT oil daily features")
     parser.add_argument("--dry-run", action="store_true", 
                         help="Only estimate costs, don't run queries")
     parser.add_argument("--no-confirm", action="store_true",
