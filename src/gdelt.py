@@ -1,22 +1,20 @@
 """
 GDELT Data Extraction Script
 =============================
-Downloads oil-related news articles from GDELT via BigQuery.
+Creates daily oil-related sentiment features from GDELT via BigQuery.
 
+This script does not download full articles, it aggregates GDELT records 
+into daily features for ourmachine learning.
 
-Run: python gdelt.py (try options below to check cost)
-Options:
-  --dry-run      Show estimated cost without running queries
-  --no-confirm   Skip confirmation prompts
-  --year 2024    Run for a specific year only
-
-Output: data/gdelt_immigration_top_us_{year}.parquet
+Output:
+    data/gdelt_oil_daily_{year}.parquet
 """
 
 import os
 import argparse
 from google.cloud import bigquery
 from google.oauth2 import service_account
+from google.api_core.exceptions import Conflict
 
 
 # =============================================================================
@@ -27,71 +25,19 @@ PROJECT_ID = "gdelt-oil-analysis"
 KEY_PATH = "credentials/gdelt-oil-analysis-fbbcd18e89f8.json"
 
 # Years to download (modify as needed)
-YEARS = [2021, 2022, 2023, 2024, 2025]
+YEARS = [2021, 2022, 2023, 2024, 2025, 2026]
 
 # Cost per TB scanned (BigQuery on-demand pricing)
 COST_PER_TB = 6.25
-
-# -----------------------------------------------------------------------------
-# COLUMNS TO DOWNLOAD
-# -----------------------------------------------------------------------------
-# Comment out any columns you don't need to reduce costs!
-# Use the BigQuery console to preview the table schema and decide what you need.
-#
-# To explore columns in BigQuery:
-#   1. Go to console.cloud.google.com/bigquery
-#   2. Search for: gdelt-bq.gdeltv2.gkg
-#   3. Click "Schema" tab to see all columns
-#   4. Click "Preview" tab to see sample data (free!)
-
-COLUMNS = [
-    # Core identifiers
-    "GKGRECORDID",
-    "DATE",
-    "DocumentIdentifier",       # URL of the article
-    
-    # Source info
-    "SourceCollectionIdentifier",
-    "SourceCommonName",
-    
-    # Content analysis (pick what you need)
-    "Themes",
-    "V2Themes",
-    "Locations",
-    "V2Locations",
-    "Persons",
-    "V2Persons",
-    "Organizations",
-    "V2Organizations",
-    "V2Tone",                   # Sentiment scores
-    
-    # Additional fields (comment out if not needed)
-    # "Counts",
-    # "V2Counts",
-    # "Dates",
-    # "GCAM",                   # Global Content Analysis Measures
-    # "SharingImage",
-    # "RelatedImages",
-    # "SocialImageEmbeds",
-    # "SocialVideoEmbeds",
-    # "Quotations",
-    # "AllNames",
-    # "Amounts",
-    # "TranslationInfo",
-    # "Extras",
-]
 
 # -----------------------------------------------------------------------------
 # THEME FILTERS
 # -----------------------------------------------------------------------------
 # Add or remove themes to filter articles
 
-THEMES = [
-    "OIL",
-    "CRUDE",
-    "PETROLEUM",
-    "OPEC",
-]
+THEMES = ["OIL", "CRUDE", "PETROLEUM", "OPEC"]
+
+GEO_THEMES = ["IRAN", "UKRAINE", "WAR", "CONFLICT", "SANCTION"]
 
 
 # -----------------------------------------------------------------------------
@@ -147,9 +93,8 @@ def setup_dataset(client):
     dataset_id = f"{PROJECT_ID}.gdelt_data"
     try:
         client.create_dataset(dataset_id)
-        print(f"Created dataset: {dataset_id}")
-    except Exception:
-        print(f"Dataset exists: {dataset_id}")
+    except Conflict:
+        print("Dataset already exists")
 
 
 def build_query(year):
@@ -157,7 +102,11 @@ def build_query(year):
     end_date = f"{year + 1}0101000000"
 
     theme_filters = " OR ".join([
-        f"UPPER(V2Themes) LIKE '%{theme}%'" for theme in THEMES
+        f"UPPER(V2Themes) LIKE '%{theme.upper()}%'" for theme in THEMES
+    ])
+
+    geo_filter = " OR ".join([
+        f"UPPER(V2Themes) LIKE '%{theme.upper()}%'" for theme in GEO_THEMES
     ])
 
     query = f"""
@@ -167,24 +116,13 @@ def build_query(year):
         AVG(CAST(SPLIT(V2Tone, ',')[OFFSET(0)] AS FLOAT64)) AS gdelt_oil_avg_tone,
         AVG(
             CASE
-                WHEN (
-                    UPPER(V2Themes) LIKE '%IRAN%' OR
-                    UPPER(V2Themes) LIKE '%UKRAINE%' OR
-                    UPPER(V2Themes) LIKE '%WAR%' OR
-                    UPPER(V2Themes) LIKE '%CONFLICT%' OR
-                    UPPER(V2Themes) LIKE '%SANCTION%'
-                )
+                WHEN ({geo_filter})
                 THEN CAST(SPLIT(V2Tone, ',')[OFFSET(0)] AS FLOAT64)
                 ELSE NULL
             END
         ) AS gdelt_geopolitical_oil_tone,
-        COUNTIF(
-            UPPER(V2Themes) LIKE '%IRAN%' OR
-            UPPER(V2Themes) LIKE '%UKRAINE%' OR
-            UPPER(V2Themes) LIKE '%WAR%' OR
-            UPPER(V2Themes) LIKE '%CONFLICT%' OR
-            UPPER(V2Themes) LIKE '%SANCTION%'
-        ) AS gdelt_geopolitical_oil_count
+        COUNTIF({geo_filter}) AS gdelt_geopolitical_oil_count,
+        SAFE_DIVIDE(COUNTIF({geo_filter}), COUNT(*)) AS gdelt_geopolitical_oil_share
     FROM `gdelt-bq.gdeltv2.gkg`
     WHERE
         ({theme_filters})
@@ -277,7 +215,7 @@ def download_year(client, year):
     print(f"Downloaded {len(df):,} rows")
 
     # Save as Parquet
-    filename = f"data/gdelt_immigration_top_us_{year}.parquet"
+    filename = f"data/gdelt_oil_daily_{year}.parquet"
     df.to_parquet(filename, index=False)
     print(f"Saved to {filename}")
 
@@ -289,7 +227,7 @@ def download_year(client, year):
 # =============================================================================
 
 def main():
-    """Download GDELT immigration news data."""
+    """Create daily GDELT oil sentiment features."""
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Download GDELT oil daily features")
     parser.add_argument("--dry-run", action="store_true", 
@@ -306,7 +244,7 @@ def main():
     print("=" * 60)
     print("GDELT DATA EXTRACTION")
     print("=" * 60)
-    print(f"\nColumns selected: {len(COLUMNS)}")
+    print("Using aggregated daily GDELT features")
     print(f"Theme filters: {', '.join(THEMES)}")
     print(f"Years: {years}")
 
@@ -347,10 +285,11 @@ def main():
     print("\n" + "=" * 60)
     print("GDELT EXTRACTION COMPLETE!")
     print("=" * 60)
-    print(f"\nTotal articles downloaded: {total_rows:,}")
+    print(f"\nTotal daily rows created: {total_rows:,}")
     print("\nFiles created:")
     for year in years:
-        print(f"  - data/gdelt_immigration_top_us_{year}.parquet")
+        print(f"  - data/gdelt_oil_daily_{year}.parquet")
+        print(f"  - data/gdelt_oil_daily_{year}.parquet")
 
 
 if __name__ == "__main__":
