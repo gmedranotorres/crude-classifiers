@@ -1,7 +1,6 @@
 credentials/
 .DS_Store
 .Rhistory
-data/
 
 # Python bytecode and caches
 __pycache__/
