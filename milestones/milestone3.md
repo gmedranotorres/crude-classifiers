@@ -12,23 +12,22 @@ The prompt asks for a linear model and notes we should pick the best among multi
 
 2. **Logistic regression with L2 (Ridge) regularization** — our stability-first baseline. L2 shrinks all coefficients but rarely to zero, and tends to handle correlated features more gracefully than L1. We expect this model to retain all 10 features at reduced magnitudes and serve as a benchmark for what the linear model class can do without being forced to drop features.
 
-3. **Logistic regression with Elastic Net regularization** — a compromise between L1 and L2 controlled by the `l1_ratio` parameter. Often the best practical choice when features are correlated, at the cost of a second hyperparameter to tune.
+3. **Logistic regression with Elastic Net regularization** — a compromise between L1 and L2 controlled by the `l1_ratio` parameter.
 
-We will also compare against three simple baselines: always predicting "up" (the majority class — WTI is up roughly 52% of trading days historically), a coin flip, and a naive momentum baseline that predicts the same direction as the previous day. Beating these by a meaningful margin is what we'd consider a real result.
+We will also compare against three simple baselines: always predicting "up", a coin flip, and a naive momentum baseline that predicts the same direction as the previous day. Beating these by a meaningful margin is what we'd consider a real result.
 
-We expect Elastic Net or L2 to be our likely final pick given how correlated our features are, but the comparison will determine the actual choice.
 
 ## Why logistic regression as the base model
 
-Our target is binary, and logistic regression is the standard linear classifier for that setup. Unlike a linear probability model (OLS on a 0/1 target), logistic regression produces predicted probabilities bounded in [0, 1], which lets us threshold the decision and report calibrated probabilities. The model is linear in its weights — the log-odds of the target are a linear combination of the features — which satisfies the milestone requirement.
+Our target is binary, and logistic regression is the standard linear classifier for that setup. Unlike a linear probability model (OLS on a 0/1 target), logistic regression produces predicted probabilities bounded in [0, 1], which lets us threshold the decision and report calibrated probabilities.
 
 ## Hyperparameter selection
 
 The main hyperparameter for L1 and L2 is the regularization strength `C` (the inverse of λ in scikit-learn). We will search over a log-spaced grid `[0.001, 0.01, 0.1, 1, 10, 100]`. Elastic Net adds a second hyperparameter, `l1_ratio`, which we'll search over `[0.1, 0.3, 0.5, 0.7, 0.9]`.
 
-We will use **time-series cross-validation** (`sklearn.model_selection.TimeSeriesSplit`) rather than random k-fold. Random k-fold leaks future information into past validation folds, which is a well-known pitfall in financial machine learning. Time-series CV trains on `[1..t]` and validates on `[t+1..t+k]`, rolling forward as if the model were predicting one step ahead. We'll score each model on AUC-ROC during cross-validation and use `LogisticRegressionCV` (or `GridSearchCV` for Elastic Net) to handle the search.
+We will use **time-series cross-validation** (`sklearn.model_selection.TimeSeriesSplit`) rather than random k-fold. We know, time-series CV trains on `[1..t]` and validates on `[t+1..t+k]`, rolling forward as if the model were predicting one step ahead.
 
-All features will be standardized (z-scored) on the training portion only before fitting, so that the regularization penalty applies uniformly across features regardless of scale. Without standardization, large-scale features like the S&P 500 index level would be penalized far less than small-scale features like GDELT average tone, which ranges roughly -2 to 2.
+All features will be standardized (z-scored) on the training portion only before fitting, so that the regularization penalty applies uniformly across features regardless of scale.
 
 ## How we'll describe and interpret the model
 
@@ -43,24 +42,23 @@ We'll present coefficients in a table sorted by magnitude, with sign and the cor
 
 ## Evaluation metrics
 
-Daily price direction is a hard problem, and accuracy alone can be misleading because of mild class imbalance. We'll report several metrics, all on a held-out time-ordered test set (the most recent ~20% of our data, never used in training or cross-validation):
+We are thinking of reporting:
 
-- **Accuracy**, alongside the always-up baseline accuracy for context
-- **Balanced accuracy**, to account for class imbalance
-- **AUC-ROC** as our primary metric, since it measures ranking quality independent of the classification threshold
-- **F1 score** as a complement to AUC
-- **Confusion matrix** as a visual summary
+- **Accuracy**
+- **Balanced accuracy**
+- **AUC-ROC** as our primary metric, since it measures ranking quality independent of the classification
+- **F1 score**
+- **Confusion matrix**
 
-The model with the best out-of-sample AUC will be our final linear model.
 
 ## Code organization
 
-We're organizing the project into logically separated Python modules under `src/`, with a thin notebook used only for exploration and presentation:
+We're organizing the project as follows:
 
 ```
 project-crude_classifiers/
-├── data/                       # raw and processed data (gitignored)
-├── milestones/                 # write-ups, including this file
+├── data/                       # raw and processed data
+├── milestones/               
 ├── notebooks/
 │   └── milestone3_analysis.ipynb
 ├── src/
@@ -71,19 +69,17 @@ project-crude_classifiers/
 │   ├── preprocessing.py        # merge FRED + GDELT, build target
 │   ├── features.py             # derived features (lags, rolling vol)
 │   ├── models.py               # model classes (L1, L2, Elastic Net)
-│   └── evaluation.py           # metrics, time-series CV, baselines
+│   └── evaluation.py           
 ├── tests/
-│   └── test_features.py        # unit tests for derived features
-├── main.py                     # entry point tying it all together
+│   └── test_features.py        
+├── main.py                    
 ├── pyproject.toml
 └── README.md
 ```
 
-The notebook imports from `src/` — all logic lives in `.py` modules. Each model is wrapped in a small class exposing `.fit()`, `.predict()`, `.predict_proba()`, and `.get_coefficients()` so the evaluation code can treat all three uniformly. That also positions us well to plug in non-linear models in later milestones without rewriting the evaluation harness.
-
 ## Status as of this milestone
 
-Data fetching is complete. `src/fred_api.py` pulls our FRED features and the WTI series, and `src/gdelt.py` extracts daily GDELT aggregates via BigQuery, with `src/reading_query.py` as a helper to download tables to Parquet. Preprocessing has been scaffolded but not finalized — we are waiting on the merged GDELT outputs to land in our `data/` directory before running the full pipeline end-to-end. Modeling and evaluation modules exist as stubs.
+Data fetching is complete. Preprocessing has been scaffolded but not finalized — we are waiting on the merged GDELT outputs to land in our `data/` directory before running the full pipeline end-to-end. Modeling and evaluation modules are yet to be coded.
 
 Our next steps, in order: merge FRED and GDELT into a single trading-day dataframe; run exploratory analysis on the training portion only; train the three models with time-series cross-validation; and produce the comparison in the analysis notebook.
 
