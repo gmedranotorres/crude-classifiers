@@ -1,0 +1,4 @@
+model,C,l1_ratio
+L1 Lasso,0.1,
+L2 Ridge,0.001,
+Elastic Net,0.1,0.7
