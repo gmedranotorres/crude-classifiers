@@ -1,10 +1,6 @@
 """
 XGBoost model for predicting whether WTI goes up or down.
 
-Kept in its own file so it can be developed independently from the
-other nonlinear models. It is imported by nonlinear_models.all_models()
-so it participates in the shared evaluation pipeline automatically.
-
 The class follows the same interface as RandomForestModel:
   - fit(X, y)
   - predict(X)
@@ -32,7 +28,7 @@ class XGBoostModel:
     XGBoost classifier for WTI direction prediction.
 
     Uses the sklearn-compatible API (XGBClassifier) so it integrates
-    seamlessly with GridSearchCV and TimeSeriesSplit, exactly like
+    seamlessly with GridSearchCV and TimeSeriesSplit, just like
     RandomForestModel.
     """
 
@@ -69,13 +65,10 @@ class XGBoostModel:
         Create the GridSearchCV object.
         """
 
-        # Use time-based cross-validation (same as RandomForestModel)
+        # We use time-based cross-validation 
         cv = TimeSeriesSplit(n_splits=self.n_splits)
 
         # Base XGBoost model
-        # eval_metric="logloss" suppresses a deprecation warning when no
-        # early-stopping is used; use_label_encoder=False silences another
-        # legacy warning present in older xgboost versions.
         base_model = XGBClassifier(
             objective="binary:logistic",
             eval_metric="logloss",
