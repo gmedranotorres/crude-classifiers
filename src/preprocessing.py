@@ -75,6 +75,21 @@ def add_derived_features(df):
     df["lag_return_1"] = df["wti_return"].shift(1)
     df["lag_return_5"] = df["wti_return"].shift(5)
     df["rolling_vol_5"] = df["wti_return"].rolling(5).std().shift(1)
+
+    # Cumulative returns over longer windows
+    df["cum_return_10"] = df["wti_return"].rolling(10).sum().shift(1)
+    df["cum_return_20"] = df["wti_return"].rolling(20).sum().shift(1)
+
+    # Moving averages and their crossover
+    # shift(1) ensures only past data is used — no leakage
+    df["ma_5"] = df["wti"].rolling(5).mean().shift(1)
+    df["ma_20"] = df["wti"].rolling(20).mean().shift(1)
+    df["ma_cross"] = df["ma_5"] - df["ma_20"]
+
+    # Longer volatility windows
+    df["rolling_vol_10"] = df["wti_return"].rolling(10).std().shift(1)
+    df["rolling_vol_20"] = df["wti_return"].rolling(20).std().shift(1)
+
     return df
 
 
