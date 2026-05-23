@@ -15,7 +15,7 @@ from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
 from xgboost import XGBClassifier
 
 
-# --- Hyperparameter defaults --------------------------------------------------
+# Hyperparameter defaults
 DEFAULT_XGB_N_ESTIMATORS_GRID = [100, 300, 500]
 DEFAULT_XGB_MAX_DEPTH_GRID = [3, 5, 7]
 DEFAULT_XGB_LEARNING_RATE_GRID = [0.01, 0.05, 0.1]
@@ -27,9 +27,7 @@ class XGBoostModel:
     """
     XGBoost classifier for WTI direction prediction.
 
-    Uses the sklearn-compatible API (XGBClassifier) so it integrates
-    seamlessly with GridSearchCV and TimeSeriesSplit, just like
-    RandomForestModel.
+    Uses the sklearn-compatible API (XGBClassifier).
     """
 
     name = "XGBoost"
