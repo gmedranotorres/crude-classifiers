@@ -19,32 +19,9 @@ This is one of the final project outputs used in the report.
 
 ![Neural network predictions versus true outcomes](report/neural_network_truth_vs_prediction.png)
 
-## Full Pipeline
-
-The final project pipeline has five main stages:
-
-1. `Raw data collection`
-   - `src/fred_api.py` downloads the market and macro-financial series from FRED.
-   - `src/gdelt.py` creates daily oil-news features from GDELT through BigQuery.
-
-2. `Preprocessing and feature engineering`
-   - `src/preprocessing.py` aligns dates, merges FRED and GDELT, builds the target, and creates derived variables such as `cum_return_10`, `cum_return_20`, `ma_cross`, `rolling_vol_10`, and `rolling_vol_20`.
-
-3. `Model comparison`
-   - `run_all_models.py` runs all baselines and all final model families on the same feature set and the same time-ordered split.
-   - The final trained models are L1 Lasso, L2 Ridge, Elastic Net, Random Forest, XGBoost, and a neural network.
-
-4. `Interpretation and diagnostics`
-   - The project saves coefficients, feature importance tables, confusion matrices, and PCA summaries.
-   - `src/error_analysis.py` does a simple conditional error analysis for the neural network.
-
-5. `Reporting`
-   - The final paper-style report is in `report/project_report.tex`.
-   - The compiled PDF is in `report/project_report.pdf`.
 
 ## How To Run The Project
 
-The fastest way to reproduce the main project workflow from the data already stored in this repository is:
 
 ```bash
 uv sync
@@ -52,35 +29,6 @@ uv run python src/preprocessing.py
 uv run python run_all_models.py
 ```
 
-What these commands do:
-
-- `uv sync`
-  - installs the project dependencies from `pyproject.toml` and `uv.lock`
-- `uv run python src/preprocessing.py`
-  - rebuilds `data/processed/merged_dataset.csv`
-- `uv run python run_all_models.py`
-  - runs the full final model comparison and saves a new timestamped folder in `data/results/`
-
-If you also want the extra conditional error analysis used in the final report, run:
-
-```bash
-uv run python src/error_analysis.py
-```
-
-## Optional Raw Data Refresh
-
-The repository already includes raw and processed data, so the three commands above are enough for normal reproduction.
-
-If you want to rebuild the raw inputs from the original sources, the pipeline is:
-
-- run `src/fred_api.py` for the FRED series
-- run `src/gdelt.py` for the GDELT daily news aggregates
-- then run preprocessing and the model runner again
-
-Notes:
-
-- `src/fred_api.py` needs a FRED API key, usually through `FRED_API_KEY`
-- `src/gdelt.py` needs valid Google BigQuery credentials and a working credential path in that script
 
 ## Main Outputs
 
@@ -104,17 +52,44 @@ The project uses two main data sources.
    - Used for oil-news counts, average tone, geopolitical oil-news tone, geopolitical oil-news counts, and geopolitical oil-news share
    - Main site: [https://www.gdeltproject.org/](https://www.gdeltproject.org/)
    - GKG documentation: [https://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.pdf](https://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.pdf)
-   - BigQuery access example: [https://blog.gdeltproject.org/complex-queries-combining-events-eventmentions-and-gkg/](https://blog.gdeltproject.org/complex-queries-combining-events-eventmentions-and-gkg/)
 
-## Repository Structure
+## Code Organization
+
+We organize the repository as follows:
 
 ```text
-.
-├── data/
-├── report/
+project-crude_classifiers/
+├── data/                              # raw, processed, and saved results
+│   ├── fred/
+│   ├── gdelt/
+│   ├── processed/
+│   └── results/
+├── milestones/                        # milestone writeups
+├── report/                            # final paper, figures, and compiled PDF
+│   ├── project_report.tex
+│   ├── project_report.pdf
+│   ├── wti_price_timeline.png
+│   └── neural_network_truth_vs_prediction.png
 ├── src/
-├── run_all_models.py
-├── run_models.py
-├── run_nonlinear_models.py
+│   ├── fred_api.py                    # FRED data fetcher
+│   ├── gdelt.py                       # GDELT BigQuery extractor
+│   ├── reading_query.py               # helper for reading BigQuery outputs
+│   ├── preprocessing.py               # merge FRED + GDELT, build target
+│   ├── evaluation.py                  # train/test split and metrics
+│   ├── linear_models.py               # L1, L2, and Elastic Net models
+│   ├── nonlinear_models.py            # Random Forest wrapper
+│   ├── xgboost_model.py               # XGBoost model
+│   ├── neural_network.py              # PyTorch MLP model
+│   ├── pca_analysis.py                # exploratory PCA diagnostics
+│   ├── plot_wti_intro.py              # introduction figure
+│   ├── plot_results_truth.py          # prediction vs truth figure
+│   └── error_analysis.py              # conditional error analysis
+├── run_all_models.py                  # unified final model comparison
+├── run_models.py                      # linear-model runner
+├── run_nonlinear_models.py            # nonlinear-model runner
+├── run_xgboost.py                     # standalone XGBoost runner
+├── main.py                           
+├── pyproject.toml
+├── uv.lock
 └── README.md
 ```
