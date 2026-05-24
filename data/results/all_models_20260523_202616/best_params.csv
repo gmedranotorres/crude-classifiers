@@ -1,0 +1,7 @@
+model,C,l1_ratio,max_depth,min_samples_split,n_estimators,learning_rate,subsample,hidden_sizes,dropout,weight_decay,batch_size,best_val_auc
+L1 Lasso,0.1,,,,,,,,,,,
+L2 Ridge,0.001,,,,,,,,,,,
+Elastic Net,0.1,0.9,,,,,,,,,,
+Random Forest,,,3.0,5.0,300.0,,,,,,,
+XGBoost,,,3.0,,100.0,0.01,0.9,,,,,
+Neural Network (MLP),,,,,,0.001,,"(64, 32)",0.1,0.0001,64.0,0.621
