@@ -8,11 +8,42 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{verbatim}
-\usepackage{xcolor}
+\usepackage{xparse}
 \hypersetup{hidelinks}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7em}
 
-\title{Final Project Report:\\Predicting Next-Day WTI Crude Oil Direction}
-\author{Team crude\_classifiers}
+\makeatletter
+\newcommand{\AB@authors}{}
+\newcommand{\AB@affils}{}
+\RenewDocumentCommand{\author}{O{}m}{%
+  \g@addto@macro\AB@authors{#2\textsuperscript{#1}\par}%
+}
+\NewDocumentCommand{\affil}{O{}m}{%
+  \g@addto@macro\AB@affils{\textsuperscript{#1}#2\par}%
+}
+\renewcommand{\maketitle}{%
+  \begin{center}
+    {\LARGE \@title \par}
+    \vspace{1em}
+    {\large \AB@authors}
+    \vspace{0.5em}
+    {\normalsize \AB@affils}
+    \vspace{1em}
+    {\large \@date \par}
+  \end{center}
+  \@thanks
+  \setcounter{footnote}{0}
+}
+\makeatother
+
+\title{Predicting Next-Day WTI Direction: A Machine Learning Approach\thanks{This project was built for CAPP 30254 (Spring 2026), Machine Learning for Public Policy, Harris School of Public Policy. 
+The code, report files, and supporting materials are maintained in the repository: \url{https://github.com/uchicago-capp30254-spr-26/project-crude_classifiers}.}}
+\author[*]{María Hernández Velástegui\thanks{\texttt{mariahernandezv@uchicago.edu}}}
+\author[*]{Brenda Jocelyn Sánchez Mendoza\thanks{\texttt{jocelynsanchez@uchicago.edu}}}
+\author[*]{Gabriela Norley Medrano Torres\thanks{\texttt{gmedranotorres@uchicago.edu}}}
+\author[*]{Luis Emilio Santos Burgoa Suchomlinow\thanks{\texttt{lsantosb@uchicago.edu}}}
+\affil[*]{University of Chicago}
 \date{\today}
 
 \begin{document}
@@ -20,22 +51,59 @@
 
 \section{Introduction}
 
-The main question in this project was simple: can market variables and oil-related news help predict whether the price of WTI crude oil will go up on the next trading day?
-This is a policy-relevant question because oil prices affect inflation, transportation costs, household budgets, and the general economy.
-Oil prices also react very quickly to war, sanctions, and general market fear, so it is useful to test whether these signals show up in a model before the next day begins.
+The research question in this project is very direct:
+can market data and oil-related news help predict whether the price of WTI crude oil 
+will go up on the next trading day?
+This matters because oil prices affect inflation, transportation costs, household budgets, and general economic conditions.
+Oil prices also react very quickly to war, sanctions, supply shocks, and market fear.
+Because of that, even a small amount of predictive power could be useful.
 
-Our original idea was broader and included online attention signals such as social media and Google Trends.
-After working through the data pipeline, we narrowed the project to a cleaner and more realistic setup.
-The final dataset combines financial series from FRED with daily oil-related news features from GDELT.
-This gave us a daily panel with enough observations to train both linear and non-linear classifiers.
+\begin{figure}[H]
+\centering
+\caption{WTI crude oil prices from 2021 to 2025, with annotated events}
+\label{fig:wti_intro}
+\includegraphics[width=0.92\textwidth]{wti_price_timeline.png}
+\par\smallskip
+{\small Source: Saint Louis Federal Reserve FRED.}
+\end{figure}
 
-The final goal was not just to get the highest possible score.
-We also wanted to learn whether the signal is mostly linear or whether a non-linear model can find patterns that a linear model misses.
-That is why we compared three logistic regression models and one Random Forest.
+Figure~\ref{fig:wti_intro} helps show why this prediction problem is difficult.
+WTI prices do not move in a smooth or stable way.
+Instead, the series has sharp jumps and drops around major geopolitical and market events.
+The Russia-Ukraine war, OPEC+ production decisions, and more recently, the conflict in the Middle East have visible periods of price pressure or volatility.
+This matters for the project because it suggests that next-day oil direction is shaped by both regular market conditions and sudden external shocks.
+In other words, the models are trying to learn in an environment where the signal can change quickly.
 
-\section{Your Data}
+This is also why we thought machine learning could be useful for the project.
+The direction of WTI prices is probably not driven by one variable alone.
+Instead, it may depend on a combination of market risk, macroeconomic conditions, 
+recent price momentum, and oil-related news all happening at the same time.
+A simple rule may miss these overlapping patterns, while machine learning methods 
+can look across many variables together and search for small signals that are hard to see directly.
 
-We built one merged daily dataset and then used it for every model.
+At a high level, we built a daily dataset that joins market variables and oil-news variables, 
+create extra features that describe recent price behavior, and then test several machine learning methods 
+on the same prediction task.
+We started with simpler linear models, moved to tree-based models, added a neural network, 
+and then compared all of them with the same train/test split and the same evaluation metrics.
+This gave us a way to ask two questions at once:
+first, whether the data contain any predictive signal at all, and second, whether more flexible models can use that signal better than simpler ones.
+
+
+\section{Data modeling and feature engineering}
+
+Our prediction setup is a binary classification problem.
+Each row in the dataset is one trading day, the target is whether WTI goes up or 
+not on the next day, and the features are the signals that are available by the end of day \(t\).
+
+The inputs come from two broad sources.
+The first source is market and macro-financial information, such as oil prices, volatility indexes, 
+the stock market, the dollar, and interest rates.\footnote{These series come from the Federal Reserve Economic Data (FRED). 
+In our project, the underlying series include WTI, Brent, OVX, VIX, the S\&P 500, the broad U.S. dollar index, and the 10-year Treasury yield. We retrieved them through the FRED API: \url{https://fred.stlouisfed.org/docs/api/fred/overview.html}.}
+The second source is oil-related news information, measured with daily counts and 
+tone variables.\footnote{These news variables come from the GDELT Project, using daily aggregates from the Global Knowledge Graph (GKG). We use oil-related coverage counts, average tone, and geopolitical oil-news measures tied to topics such as Iran, Ukraine, war, conflict, and sanctions. In our project, we queried the GDELT GKG data through Google BigQuery using the BigQuery API. GDELT documentation: \url{https://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.pdf}.}
+This means the model uses both financial-market conditions and the news environment to predict the next day's WTI direction.
+
 The target variable is:
 
 \[
@@ -46,7 +114,14 @@ y_t =
 \end{cases}
 \]
 
-In plain language, the model tries to answer one yes/no question each day: \emph{will WTI close higher tomorrow than it closes today?}
+In plain words, the model answers one yes/no question:
+\emph{will WTI close higher tomorrow than it closes today?}
+
+So the goal of the model is not to predict the exact dollar price of WTI.
+Instead, it predicts direction: up or down.
+We chose this target because daily price levels are noisy, while a direction target gives a simple classification problem that is easier to compare across models.
+
+Table 1 gives the basic shape of the final dataset, including the sample window, the train-test split, and the number of features used in the final comparison.
 
 \begin{table}[H]
 \centering
@@ -55,255 +130,438 @@ In plain language, the model tries to answer one yes/no question each day: \emph
 \toprule
 Item & Value \\
 \midrule
-Final number of observations & 1,296 daily rows \\
-Date range & 2021-01-12 to 2025-12-30 \\
-Training set & 1,036 rows (2021-01-12 to 2024-12-31) \\
-Test set & 260 rows (2025-01-01 to 2025-12-30) \\
-Share of up days & 0.505 \\
-Number of features used in models & 15 \\
+Final number of observations & 1,281 daily rows \\
+Date range & 2021-02-02 to 2025-12-30 \\
+Training set & 1,024 rows (2021-02-02 to 2025-01-03) \\
+Test set & 257 rows (2025-01-06 to 2025-12-30) \\
+Number of features & 20 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-To keep this report very readable, I use short and obvious names for the variables.
-Table~\ref{tab:features} maps those simple names to what they mean in the project.
+For the rest of the report, we use short and simple names for the variables so the discussion is easier to follow.
+Table~\ref{tab:features} shows that mapping.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Simple feature names used in this report}
+\caption{Features used in the model comparison}
 \label{tab:features}
-\begin{tabular}{p{0.18\textwidth} p{0.72\textwidth}}
+\begin{tabular}{p{0.10\textwidth} p{0.17\textwidth} p{0.58\textwidth}}
 \toprule
-Simple name & Meaning \\
+Index & Simple name & Meaning \\
 \midrule
-\texttt{brent} & Brent crude oil price \\
-\texttt{ovx} & Oil volatility index \\
-\texttt{vix} & Stock market volatility index \\
-\texttt{sp500} & S\&P 500 index \\
-\texttt{usd} & Broad U.S. dollar index \\
-\texttt{rate10y} & 10-year Treasury yield \\
-\texttt{spread} & WTI minus Brent spread \\
-\texttt{news\_count} & Number of oil-related GDELT news records that day \\
-\texttt{news\_tone} & Average tone of oil-related news that day \\
-\texttt{geo\_tone} & Average tone of oil news that also mentions Iran, Ukraine, war, conflict, or sanctions \\
-\texttt{geo\_count} & Number of oil news records connected to those geopolitical themes \\
-\texttt{geo\_share} & Share of oil news that is geopolitical \\
-\texttt{lag1} & Yesterday's WTI return \\
-\texttt{lag5} & WTI return from five trading days earlier \\
-\texttt{vol5} & Five-day rolling volatility of WTI returns \\
+\texttt{w\_1} & \texttt{brent} & Brent crude oil price \\
+\texttt{w\_2} & \texttt{ovx} & Oil volatility index \\
+\texttt{w\_3} & \texttt{vix} & Stock market volatility index \\
+\texttt{w\_4} & \texttt{sp500} & S\&P 500 index \\
+\texttt{w\_5} & \texttt{usd} & Broad U.S. dollar index \\
+\texttt{w\_6} & \texttt{rate10y} & 10-year Treasury yield \\
+\texttt{w\_7} & \texttt{spread} & WTI minus Brent spread \\
+\texttt{w\_8} & \texttt{news\_count} & Number of oil-related GDELT news records \\
+\texttt{w\_9} & \texttt{news\_tone} & Average tone of all oil-related news \\
+\texttt{w\_{10}} & \texttt{geo\_tone} & Average tone of oil news tied to Iran, Ukraine, war, conflict, or sanctions \\
+\texttt{w\_{11}} & \texttt{geo\_count} & Count of geopolitical oil-news records \\
+\texttt{w\_{12}} & \texttt{geo\_share} & Share of oil news that is geopolitical \\
+\texttt{w\_{13}} & \texttt{lag1} & One-day lagged WTI return \\
+\texttt{w\_{14}} & \texttt{lag5} & Five-day lagged WTI return \\
+\texttt{w\_{15}} & \texttt{vol5} & Five-day rolling volatility of WTI returns \\
+\texttt{w\_{16}} & \texttt{cum10} & Ten-day cumulative WTI return \\
+\texttt{w\_{17}} & \texttt{cum20} & Twenty-day cumulative WTI return \\
+\texttt{w\_{18}} & \texttt{ma\_cross} & Difference between the 5-day and 20-day moving averages \\
+\texttt{w\_{19}} & \texttt{vol10} & Ten-day rolling volatility of WTI returns \\
+\texttt{w\_{20}} & \texttt{vol20} & Twenty-day rolling volatility of WTI returns \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The FRED side of the data gives us standard market variables.
-The GDELT side gives us a daily count of oil-related news, a tone score, and three geopolitical-news features.
-Those geopolitical features were built by filtering oil articles that mention terms such as Iran, Ukraine, war, conflict, or sanctions.
+The features can be grouped into three main blocks.
+First, we have market-level variables such as Brent, OVX, VIX, the S\&P 500, the broad dollar index, the 10-year Treasury yield, and the WTI--Brent spread.
+These features are meant to capture oil-market conditions, broader financial stress, and macroeconomic pressure.
 
-We also created a few derived features.
-These were the WTI--Brent spread, one-day lagged return, five-day lagged return, and five-day rolling volatility.
-These extra features matter because they give the models a direct way to use short-run price momentum and short-run risk.
+Second, we have news variables.
+These include the total amount of oil-related news, the average tone of that news, and three geopolitical oil-news variables that measure the amount and tone of coverage tied to Iran, Ukraine, war, conflict, or sanctions.
+These features are meant to capture attention and geopolitical tension in the news.
 
-One short code snippet from the preprocessing step shows the idea:
+Third, we have engineered price features.
+These are lagged returns, rolling volatility windows, cumulative returns over 10 and 20 days, and the moving-average crossover feature.
+These variables try to summarize recent price momentum and recent instability in the oil market.
 
-\begin{verbatim}
-df["lag_return_1"] = df["wti_return"].shift(1)
-df["target"] = (df["wti"].shift(-1) > df["wti"]).astype(float)
-\end{verbatim}
+All of these inputs were built using only information available up to day \(t\).
+The cleaning and preparation steps were simple but important.
+All series were aligned by date, some market holidays were forward-filled when needed, daily news data were merged into the same frame, 
+and rows with missing values were dropped after the rolling-window features were created.
 
-The cleaning work was simple but important.
-We merged all series by date, aligned them to trading days, forward-filled some holiday gaps in the market data, created lagged variables, and dropped rows with missing values after the lag and target construction.
-This left us with a clean final sample.
-
-The biggest limitations are also clear.
-First, this is still a relatively small dataset for machine learning, especially for a hard forecasting problem.
-Second, GDELT gives aggregate daily news measures, not the full article text.
-That means we only observe a rough summary of the news environment.
-Third, the target is only next-day direction, so we ignore the size of the price move.
-Finally, our data cannot fully capture sudden real-world events that move oil prices for reasons that are not visible in daily averages.
+The limitations are still real.
+The dataset is not huge, the GDELT features are only daily aggregates, and the target ignores the size of price moves.
+Also, many features are clearly correlated. This creates a risk of overfitting, especially for more flexible models.
+That is exactly why the PCA helper and regularized models are useful in this project.
 
 \section{Models}
 
-We compared both linear and non-linear models:
+We compare several models because the relationship between oil prices, market risk, 
+and geopolitical news may be partly linear and partly non-linear.
+Using several methods lets us test whether a simple model is already enough, or whether a more flexible model can extract extra signal from the same data.
+
+Our comparison includes six trained models and three simple baselines:
 
 \begin{itemize}
-\item Logistic regression with L1 regularization
-\item Logistic regression with L2 regularization
-\item Logistic regression with Elastic Net regularization
-\item Random Forest classifier
+\item Baselines: always up, coin flip, and momentum
+\item Linear models: L1 logistic regression, L2 logistic regression, and Elastic Net logistic regression
+\item Tree models: Random Forest and XGBoost
+\item Neural network: a compact feed-forward multi-layer perceptron
 \end{itemize}
 
-The linear models are useful because they are simple and easy to interpret.
-For logistic regression, the basic probability model is:
+The baselines are useful because they give us a minimum standard.
+If a trained model cannot beat a very simple rule, then it is not adding much value.
+The logistic models give us clean linear benchmarks that are easy to interpret.
+Random Forest and XGBoost let us test whether thresholds, interactions, and non-linear relationships matter.
+The neural network gives us one more flexible model family, but we keep it intentionally small because the dataset is not large.
+
+\subsection*{Training and Evaluation}
+
+All models use the same time-ordered split, with earlier dates used for training and later dates used for testing.
+This is important because random splitting would mix past and future information in a way that is not realistic for forecasting.
+We also use time-series cross-validation during tuning, so each model is selected using only earlier observations before it is tested on later ones.
+
+For the linear models and the neural network, the features are standardized before fitting.
+For the tree-based models, scaling is not necessary.
+Our main metric is AUC-ROC.
+We also report accuracy, balanced accuracy, F1 score, and Brier score.
+
+The main hyperparameter choices we tune are:
+
+\begin{itemize}
+\item Logistic models: \(C \in \{0.001, 0.01, 0.1, 1, 10, 100\}\)
+\item Elastic Net: the same \(C\) grid plus \(l1\_ratio\)
+\item Random Forest: number of trees, maximum depth, and minimum samples per split
+\item XGBoost: number of trees, maximum depth, learning rate, and subsample rate
+\item Neural network: hidden layer shape, learning rate, and dropout
+\end{itemize}
+
+This common training setup makes the comparison fair.
+Each model sees the same features, the same dates, and the same evaluation rules.
+
+\subsection*{Model Form and Loss Functions}
+
+\textbf{Linear models.}
+The linear models use logistic regression, where the predicted probability of an up-day is:
 
 \[
-P(y_t = 1 \mid x_t) = \frac{1}{1 + e^{-(\beta_0 + x_t'\beta)}}
+P(y_t = 1 \mid x_t) = \frac{1}{1 + e^{-(\beta_0 + x_t'\beta)}},
 \]
 
-This means the model takes the daily features \(x_t\), combines them linearly, and converts the result into a probability between 0 and 1.
+where \(x_t\) is the feature vector at time \(t\) and \(\beta\) are the model coefficients.
+The base loss for logistic regression is:
 
-The non-linear model was a Random Forest.
-We used it because oil prices may react to thresholds and interactions.
-For example, maybe news tone only matters when volatility is already high, or maybe market signals matter differently during geopolitical stress.
-A tree-based model can capture these kinds of patterns better than a purely linear model.
+\[
+\mathcal{L}_{\text{log}} =
+-\frac{1}{n}\sum_{i=1}^{n}
+\left[
+y_i \log(\hat{p}_i) + (1-y_i)\log(1-\hat{p}_i)
+\right]
+\]
 
-We tuned all models with time-series cross-validation instead of random folds.
-That choice matters because this is a forecasting task.
-The model should only learn from the past and predict the future.
-For the linear models, the features were standardized on the training data only.
-For the Random Forest, scaling was not needed.
+where \(y_i \in \{0,1\}\) is the true class and \(\hat{p}_i\) is the predicted probability that WTI goes up.
 
-The main tuning choices were:
+The L1, L2, and Elastic Net models add regularization terms to that same loss:
 
-\begin{itemize}
-\item Logistic models: penalty strength \(C \in \{0.001, 0.01, 0.1, 1, 10, 100\}\)
-\item Elastic Net: the same \(C\) grid plus \(l1\_ratio \in \{0.1, 0.3, 0.5, 0.7, 0.9\}\)
-\item Random Forest: number of trees, maximum depth, and minimum samples needed to split
-\end{itemize}
+\[
+\mathcal{L}_{\text{L1}} = \mathcal{L}_{\text{log}} + \lambda \sum_{j=1}^{p} |\beta_j|
+\]
 
-We judged the models mainly with AUC-ROC because it is more informative than accuracy alone.
-We also report accuracy, balanced accuracy, F1, and Brier score.
+\[
+\mathcal{L}_{\text{L2}} = \mathcal{L}_{\text{log}} + \lambda \sum_{j=1}^{p} \beta_j^2
+\]
 
-\section{Results}
+\[
+\mathcal{L}_{\text{EN}} =
+\mathcal{L}_{\text{log}}
++ \lambda
+\left[
+\alpha \sum_{j=1}^{p} |\beta_j|
++ (1-\alpha)\sum_{j=1}^{p}\beta_j^2
+\right]
+\]
 
-The final results are shown in Table~\ref{tab:results}.
-The first thing to notice is that this is a hard prediction task.
-None of the trained models are dramatically better than the baselines.
-That is an important finding by itself.
+\textbf{Neural network.}
+The neural network uses the binary cross-entropy loss, but in our implementation it uses 
+a weighted version:
+
+\[
+\mathcal{L}_{\text{NN}} =
+-\frac{1}{n}\sum_{i=1}^{n}
+\left[
+w\, y_i \log(\hat{p}_i) + (1-y_i)\log(1-\hat{p}_i)
+\right]
+\]
+
+where \(w\) is the positive-class weight.
+
+\textbf{XGBoost.}
+XGBoost also uses a binary logistic loss, but it adds a penalty for tree complexity:
+
+\[
+\mathcal{L}_{\text{XGB}} =
+\sum_{i=1}^{n}
+\left[
+- y_i \log(\hat{p}_i) - (1-y_i)\log(1-\hat{p}_i)
+\right]
++ \sum_{k=1}^{K}\Omega(f_k)
+\]
+
+where \(\Omega(f_k)\) is the penalty on the complexity of each tree.
+
+\textbf{Random Forest.}
+Random Forest works differently, each split in each tree is chosen to reduce impurity.
+For binary classification, the Gini impurity is:
+
+\[
+G = 1 - p^2 - (1-p)^2 = 2p(1-p)
+\]
+
+where \(p\) is the share of one class inside a node.
+
+\subsection*{Exploratory PCA}
+
+We also ran PCA as an exploratory tool.
+PCA was not part of the final prediction table, but it helped us understand how much overlap existed across the 20 features.
+This was useful because several of our variables are clearly related, especially the volatility windows, the momentum measures, and the oil-news measures.
+
+The PCA summary showed that the first 10 principal components explain about 90\% of the training-set variance, and 12 components explain about 95\%.
+That means the feature space has meaningful redundancy. This is not surprising, but it is a good reminder that the models are trying to learn in a space where many variables are correlated.
 
 \begin{table}[H]
 \centering
+\caption{Small PCA summary from the exploratory analysis}
+\begin{tabular}{lcc}
+\toprule
+Component & Explained variance & Cumulative variance \\
+\midrule
+PC1 & 0.308 & 0.308 \\
+PC2 & 0.170 & 0.478 \\
+PC3 & 0.117 & 0.594 \\
+PC4 & 0.078 & 0.673 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Results}
+
+Table~\ref{tab:results} shows the main summary of the model performance on the 2025 test set.
+\begin{table}[H]
+\centering
 \small
-\caption{Model performance on the 2025 test set}
+\caption{Current model performance on the 2025 test set}
 \label{tab:results}
 \begin{tabular}{lccccc}
 \toprule
 Model & Accuracy & Balanced Acc. & F1 & AUC-ROC & Brier \\
 \midrule
-Always up & 0.473 & 0.500 & 0.642 & -- & -- \\
-Coin flip & 0.488 & 0.488 & 0.470 & -- & -- \\
-Momentum & 0.481 & 0.479 & 0.453 & -- & -- \\
-L1 logistic & 0.535 & 0.533 & 0.502 & 0.528 & 0.250 \\
-L2 logistic & 0.500 & 0.508 & 0.552 & 0.547 & 0.250 \\
-Elastic Net & 0.465 & 0.469 & 0.487 & 0.527 & 0.251 \\
-Random Forest & 0.519 & 0.531 & 0.595 & 0.548 & 0.250 \\
+Neural Network (MLP) & 0.545 & 0.538 & 0.466 & 0.582 & 0.246 \\
+L2 Ridge & 0.537 & 0.552 & 0.625 & 0.578 & 0.249 \\
+XGBoost & 0.521 & 0.538 & 0.619 & 0.572 & 0.250 \\
+L1 Lasso & 0.576 & 0.576 & 0.566 & 0.571 & 0.247 \\
+Elastic Net & 0.541 & 0.546 & 0.563 & 0.571 & 0.248 \\
+Random Forest & 0.518 & 0.534 & 0.615 & 0.566 & 0.248 \\
+Always up & 0.471 & 0.500 & 0.640 & -- & -- \\
+Coin flip & 0.486 & 0.486 & 0.468 & -- & -- \\
+Momentum & 0.482 & 0.481 & 0.453 & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-If we use AUC-ROC as the main metric, the best model was the Random Forest with an AUC of 0.548.
-However, this win is very small.
-L2 logistic regression was almost the same at 0.547.
-So the non-linear model did \emph{slightly} better, but not enough to say that the problem is strongly non-linear.
+\subsection*{Main Performance Comparison}
 
-If we look at plain accuracy, the best trained model was actually L1 logistic regression at 0.535.
-This is a good reminder that different metrics can tell slightly different stories.
-Because the classes are close to balanced and the threshold is fixed, accuracy alone does not fully describe ranking quality.
+The first result is that every trained model beats the simple baselines on accuracy.
+That matters because it shows the pipeline is learning something real from the data.
+At the same time, the improvement is not large.
+The best trained accuracy is 0.576 for L1 Lasso, while the ``always up'' rule gives 0.471 and the momentum rule gives 0.482.
+So the models are better than naive rules, but they are not strong enough to be a reliable forecasting system on their own.
 
-Among the trained models, Elastic Net was the weakest.
-Its AUC was 0.527 and its accuracy was 0.465, which is worse than simply predicting ``up'' all the time.
-My interpretation is that Elastic Net did not find a useful compromise between variable selection and coefficient shrinkage in this dataset.
+The second result is that no single model wins every metric.
+The neural network has the highest AUC-ROC at 0.582 and also the lowest Brier score at 0.246.
+That means it gives the best overall ranking of up-days versus down-days and the best calibrated probabilities in this comparison.
+However, L1 Lasso has the highest accuracy and the highest balanced accuracy, both at 0.576.
+This means the choice of ``best'' model depends on which metric we prioritize.
 
-\begin{figure}[H]
-\centering
-\begin{tabular}{lll}
-L1 logistic & \rule{5.28cm}{0.35cm} & 0.528 \\
-L2 logistic & \rule{5.47cm}{0.35cm} & 0.547 \\
-Elastic Net & \rule{5.27cm}{0.35cm} & 0.527 \\
-Random Forest & \rule{5.48cm}{0.35cm} & 0.548 \\
-\end{tabular}
-\caption{AUC-ROC for the trained models}
-\end{figure}
+The third result is that the gap between simple and flexible models is small.
+L2 Ridge reaches an AUC-ROC of 0.578, which is very close to the neural network.
+XGBoost, Elastic Net, and Random Forest all land in a narrow range around 0.57 AUC-ROC.
+This is an important finding for the project.
+It suggests that extra flexibility helps a little, but it does not completely change the problem.
+The signal is present, but it is weak.
 
-The L1 logistic model is useful for interpretation because it drops variables with weak signal.
-It kept only five non-zero features:
-\texttt{lag1}, \texttt{lag5}, \texttt{brent}, \texttt{rate10y}, and \texttt{news\_count}.
-Most tone variables were shrunk to zero.
-This suggests that in this setup, daily article volume carried more usable information than daily average tone.
-
-The Random Forest gives a different kind of interpretation through feature importance.
-Its most important features are shown in Figure~\ref{fig:rf}.
-The top variable was \texttt{lag1}, which means yesterday's WTI return mattered the most.
-After that came \texttt{news\_count}, \texttt{brent}, and the geopolitical news count variables.
-This is a nice result because it says the model did not rely only on financial market data.
-News intensity also mattered, even if the effect was not strong enough to produce a high overall AUC.
+The Brier scores are all tightly grouped between 0.246 and 0.250.
+So even when the ranking performance changes across models, the predicted probabilities are still only modestly informative.
+This is another sign that next-day WTI direction is hard to predict with daily aggregated inputs.
 
 \begin{figure}[H]
 \centering
+\caption{AUC-ROC comparison for the six trained models}
 \begin{tabular}{lll}
-\texttt{lag1} & \rule{6.84cm}{0.32cm} & 0.137 \\
-\texttt{news\_count} & \rule{3.83cm}{0.32cm} & 0.077 \\
-\texttt{brent} & \rule{3.69cm}{0.32cm} & 0.074 \\
-\texttt{geo\_count} & \rule{3.44cm}{0.32cm} & 0.069 \\
-\texttt{vol5} & \rule{3.43cm}{0.32cm} & 0.069 \\
-\texttt{lag5} & \rule{3.09cm}{0.32cm} & 0.062 \\
-\texttt{geo\_share} & \rule{3.06cm}{0.32cm} & 0.061 \\
-\texttt{geo\_tone} & \rule{3.03cm}{0.32cm} & 0.061 \\
+Neural Network & \rule{5.82cm}{0.35cm} & 0.582 \\
+L2 Ridge & \rule{5.78cm}{0.35cm} & 0.578 \\
+XGBoost & \rule{5.72cm}{0.35cm} & 0.572 \\
+L1 Lasso & \rule{5.71cm}{0.35cm} & 0.571 \\
+Elastic Net & \rule{5.71cm}{0.35cm} & 0.571 \\
+Random Forest & \rule{5.66cm}{0.35cm} & 0.566 \\
 \end{tabular}
-\caption{Top Random Forest feature importances}
-\label{fig:rf}
 \end{figure}
 
-To make the Random Forest result even more concrete, its confusion matrix on the test set was:
+
+Figure~\ref{fig:nn_truth} helps make this point more concrete.
+When the blue line moves above 0.5, the model is leaning toward an up-day, and when it moves below 0.5, it is leaning toward a down-day.
+The red points show the true outcomes.
+The model does move in the right direction at some moments, so it is not random, but much of the line stays close to the 0.5 threshold.
+That is exactly what we would expect from a model with some predictive value, but only moderate separation between the two classes.
+
+
+\begin{figure}[H]
+\centering
+\caption{Neural network predicted probability of an up-day versus the true test outcomes}
+\includegraphics[width=0.95\textwidth]{neural_network_truth_vs_prediction.png}
+\label{fig:nn_truth}
+\par\smallskip
+{\small Source: Own calculations from the 2025 test set.}
+\end{figure}
+
+
+
+\subsection*{What the Models Learned}
+
+The current L1 Lasso model is still the easiest model to interpret because it forces many coefficients to zero.
+In the final run, it kept only a small group of non-zero variables.
+Its strongest coefficients were on \texttt{cum10}, \texttt{lag1}, \texttt{rate10y}, \texttt{vol10}, \texttt{news\_count}, and \texttt{brent}.
+This means the linear signal is coming mostly from recent price behavior, interest rates, market conditions, and a small amount of news volume.
+Most tone variables were pushed to zero, which suggests that the daily average tone measures are weaker than the price and risk variables in the linear setup.
 
 \begin{table}[H]
 \centering
-\caption{Random Forest confusion matrix}
+\caption{Largest non-zero L1 Lasso coefficients}
+\begin{tabular}{lc}
+\toprule
+Feature & Coefficient \\
+\midrule
+\texttt{cum10} & -0.197 \\
+\texttt{lag1} & -0.144 \\
+\texttt{rate10y} & -0.134 \\
+\texttt{vol10} & -0.076 \\
+\texttt{news\_count} & 0.061 \\
+\texttt{brent} & -0.051 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The tree models tell a similar story, but they spread importance across more variables.
+For Random Forest, the biggest features were \texttt{lag1}, \texttt{cum10}, \texttt{brent}, and \texttt{news\_count}.
+For XGBoost, the top feature was \texttt{usd}, followed by \texttt{lag1}, \texttt{cum10}, \texttt{rate10y}, and \texttt{brent}.
+The XGBoost ranking also gives some noticeable weight to \texttt{ovx}, \texttt{geo\_share}, and \texttt{cum20}.
+
+\begin{figure}[H]
+\centering
+\caption{Top XGBoost feature importances}
+\begin{tabular}{lll}
+\texttt{usd} & \rule{3.62cm}{0.32cm} & 0.072 \\
+\texttt{lag1} & \rule{3.28cm}{0.32cm} & 0.066 \\
+\texttt{cum10} & \rule{3.20cm}{0.32cm} & 0.064 \\
+\texttt{rate10y} & \rule{2.97cm}{0.32cm} & 0.059 \\
+\texttt{brent} & \rule{2.94cm}{0.32cm} & 0.059 \\
+\texttt{ovx} & \rule{2.72cm}{0.32cm} & 0.054 \\
+\texttt{geo\_share} & \rule{2.68cm}{0.32cm} & 0.054 \\
+\texttt{cum20} & \rule{2.66cm}{0.32cm} & 0.053 \\
+\end{tabular}
+\end{figure}
+
+The neural network is harder to interpret. The most helpful variables for the MLP were \texttt{cum10}, \texttt{brent}, \texttt{geo\_tone}, \texttt{vix}, and \texttt{vol20}.
+This is interesting because the neural network gives a little more weight to the tone side of the data than the L1 model does.
+Even so, the overall message is still similar across models.
+Momentum, volatility, and broader market conditions show up again and again, while news tone appears more as a secondary signal than a dominant one.
+
+The confusion matrix for the best-AUC model, the neural network, also shows the tradeoff clearly:
+
+\begin{table}[H]
+\centering
+\caption{Neural network confusion matrix}
 \begin{tabular}{lcc}
 \toprule
  & Predicted down & Predicted up \\
 \midrule
-Actual down & 43 & 94 \\
-Actual up & 31 & 92 \\
+Actual down & 89 & 47 \\
+Actual up & 70 & 51 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-This matrix shows that the Random Forest still predicted ``up'' quite often.
-It found 92 true up days, but it also mislabeled 94 down days as up days.
-So even the best model was far from reliable.
+This matrix tells a simple story.
+The model was better at catching down days than up days.
+It correctly identified 89 down days, but it identified only 51 up days correctly.
+So even the best ranking model in the report still makes many mistakes on both sides of the classification problem.
+This is another reason we describe the final signal as useful but limited.
+
 
 \section{Surprises}
 
-The biggest surprise was how weak the prediction signal was.
-Before running the models, it was easy to believe that geopolitical oil news would clearly improve the forecasts.
-In reality, the gain was very small.
-The models did a little better than the simplest baselines, but not by much.
+One surprise is how hard this prediction problem remains even after improving the full workflow.
+We added more engineered features, more model families, and a cleaner comparison pipeline.
+Even with those changes, the best AUC-ROC is still only about 0.58.
+This tells us that the workflow is better, but it also tells us that next-day WTI direction is a genuinely difficult outcome to predict with daily aggregated data.
 
-Another surprise was that the non-linear model did not dominate the linear ones.
-The Random Forest finished first by AUC, but only by a tiny margin over L2 logistic regression.
-This suggests that the relationship may contain some non-linearity, but not enough for a tree model to unlock a major performance jump with the current feature set.
+Another surprise is that the simpler models remained very competitive.
+The neural network finished first on AUC-ROC, but L2 Ridge was very close, and L1 Lasso had the best accuracy and balanced accuracy.
+This matters because it suggests that extra model complexity does not automatically produce a large gain in this project.
+In other words, the problem seems to have only a modest amount of usable signal, so even flexible models cannot improve by very much.
 
-It was also interesting that tone variables were weak.
-I expected negative or conflict-heavy tone to be more powerful.
-Instead, the models cared more about news quantity, recent price movement, and standard market variables.
-One possible reason is that daily average tone is too noisy and too compressed.
-Important events may get washed out when everything is averaged over a full day.
+We were also surprised that news \emph{volume} looked more stable than news \emph{tone}.
+Across several results, total oil-news coverage or geopolitical coverage counts were more consistently useful than average tone measures.
+Tone was not completely irrelevant, especially in the neural network and some exploratory summaries, but it was not the dominant signal we initially expected.
+This may mean that daily average tone is too coarse and smooths over the event-level detail that actually moves oil prices.
 
-The most difficult part of the project was not training the classifiers.
-The difficult part was building a clean daily dataset from different sources and making the time alignment correct.
-For a forecasting project, this step is extremely important.
-It is easy to accidentally leak future information if the data are not aligned carefully.
+The PCA exercise was another useful surprise.
+It showed clear overlap across the feature set, especially among momentum variables, volatility variables, and some news-related variables.
+That helps explain why regularization mattered and why several different models kept returning similar predictors near the top.
+
+\section{Next Steps: Error Analysis}
+
+A useful next step would be error analysis.
+So far, the report mainly evaluates average performance over the full 2025 test set.
+That is useful, but it does not tell us whether the models fail in the same way under every type of market condition.
+
+The next thing we want to do is break the errors into different environments.
+In particular, we want to compare model behavior during high-volatility periods, calmer periods, and days with especially high geopolitical oil-news coverage.
+This would help answer a more detailed question:
+is the model weak everywhere, or is it only weak under specific market conditions?
+
+This kind of analysis could be important for interpretation.
+For example, it is possible that the models perform better during calmer periods, when the market reacts more slowly and the data are less noisy.
+It is also possible that they perform worse during sudden high-volatility episodes, when oil prices move because of shocks that are hard to summarize with daily aggregates.
+Likewise, days with very high geopolitical oil-news coverage may contain more signal, or they may simply reflect chaotic event periods where prediction becomes even harder.
+
+Doing this error analysis would make the project stronger because it would move the discussion from average performance to conditional performance.
+That would give us a clearer idea of when the models are useful, when they break down, and what kinds of new features might be most valuable in the next version of the project.
 
 \section{Conclusion}
 
-The main answer to our research question is careful but useful:
-market variables and oil-related news \emph{do} contain some information about next-day WTI direction, but the signal is weak.
-Our best model only reached an AUC of about 0.55, which is only a small improvement over chance.
+The main conclusion is direct:
+the current project pipeline does find some signal for next-day WTI direction, but the signal is weak.
+All of the trained models improve on the naive baselines, which means the data contain useful information.
+At the same time, the gains are modest, and no model is close to a highly accurate forecasting system.
+That is the central empirical result of the project.
 
-From a substantive point of view, the project suggests that short-run oil price direction is hard to predict with simple daily aggregates.
-Yesterday's return, Brent prices, and the amount of oil-related news were more useful than average tone scores.
-This means that broad market conditions and attention volume may matter more than a simple positive-versus-negative summary of the news.
+Substantively, the results suggest that short-run WTI direction is linked to a combination of recent momentum, macro-financial conditions, and oil-news intensity.
+Variables such as \texttt{cum10}, \texttt{lag1}, \texttt{brent}, \texttt{rate10y}, and some news-volume measures appeared repeatedly across the linear, tree-based, and neural-network results.
+This consistency is important because it suggests that the project is detecting a real pattern, even if that pattern is not strong enough to produce high predictive power.
 
-From a machine learning point of view, I learned that model comparison is valuable even when the scores are modest.
-The linear and non-linear models told a similar story, and that consistency is informative.
-It helps us avoid over-claiming.
-The project also showed that careful preprocessing, time-based validation, and honest baselines are just as important as model choice.
+From a machine-learning point of view, one major lesson is that better workflow does not guarantee a large jump in performance.
+The project now has a much stronger structure than the earlier draft:
+cleaner preprocessing, more feature engineering, exploratory PCA, a broader set of models, and saved interpretation outputs.
+Those improvements made the project more rigorous and easier to evaluate.
+But they also made it clear that some prediction problems remain difficult even after the modeling pipeline improves.
 
-If I had more time, I would continue in three directions.
-First, I would add richer text features instead of using only daily counts and tone averages.
-Second, I would test more event-focused features, such as OPEC meetings, sanctions announcements, and conflict shocks.
-Third, I would try alternative targets, such as large up/down moves instead of every tiny daily change.
-With more data and more detailed text information, I think the models would have a better chance of finding stronger predictive patterns.
+If we continued this project, the next steps would be practical and focused.
+We would expand the text side of the data beyond simple daily tone averages, add more event-specific variables such as OPEC decisions or sanctions dates, test alternative targets such as larger price moves, and study model errors under different market conditions.
+Taken together, these steps would help answer a more useful policy question:
+not only whether oil-price direction is predictable on average, but also when it is more predictable and why.
 
 \end{document}
