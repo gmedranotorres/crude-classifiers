@@ -501,6 +501,46 @@ So even the best ranking model in the report still makes many mistakes on both s
 This is another reason we describe the final signal as useful but limited.
 
 
+\section{Error Analysis}
+
+We also ran a simple error analysis for the neural network, since it had the highest AUC-ROC in the main comparison.
+The goal was to check whether the model makes mistakes in the same way under all market conditions.
+
+We split the 2025 test set into three simple groups:
+high-volatility days, calm days, and days with especially high geopolitical oil-news coverage.
+To keep the analysis simple, high-volatility days are the top 25\% of the test set by \texttt{vol20}, calm days are the bottom 25\%, and high-geopolitical-news days are the top 25\% by \texttt{geo\_count}.
+
+\begin{table}[H]
+\centering
+\caption{Simple error-analysis results for the neural network}
+\begin{tabular}{lccc}
+\toprule
+Group & Days & Accuracy & Balanced accuracy \\
+\midrule
+Full test set & 257 & 0.545 & 0.538 \\
+High volatility & 65 & 0.585 & 0.569 \\
+Calm period & 65 & 0.554 & 0.552 \\
+High geopolitical news & 65 & 0.631 & 0.618 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table 7 shows three main results.
+First, the model did a little better in high-volatility periods than in the full test set.
+This is not what we initially expected, because volatile periods are usually harder to predict.
+One possible explanation is that strong market moves may create clearer short-run patterns in momentum and risk variables.
+
+Second, calm periods were not dramatically easier.
+Their accuracy was 0.554, which is only slightly above the full-sample result of 0.545.
+So the model does not seem to gain much just because the market is quieter.
+
+Third, the strongest performance came on days with especially high geopolitical oil-news coverage.
+In that group, accuracy rose to 0.631 and balanced accuracy rose to 0.618.
+This suggests that when geopolitical oil-news attention is especially elevated, 
+the model may be able to extract a somewhat clearer signal from the combined market and news features.
+
+Overall, this simple error analysis suggests that the model is not equally weak in every environment.
+
 \section{Surprises}
 
 One surprise is how hard this prediction problem remains even after improving the full workflow.
@@ -513,6 +553,11 @@ The neural network finished first on AUC-ROC, but L2 Ridge was very close, and L
 This matters because it suggests that extra model complexity does not automatically produce a large gain in this project.
 In other words, the problem seems to have only a modest amount of usable signal, so even flexible models cannot improve by very much.
 
+The error-analysis results also added one more surprise.
+We expected the model to do worse in more chaotic environments, but that was not always true.
+In the 2025 test set, the neural network did a little better during high-volatility periods than in the full sample, and it did best of all on days with especially high geopolitical oil-news coverage.
+That result suggests the model may be picking up clearer signals when the market is reacting to large or highly visible events.
+
 We were also surprised that news \emph{volume} looked more stable than news \emph{tone}.
 Across several results, total oil-news coverage or geopolitical coverage counts were more consistently useful than average tone measures.
 Tone was not completely irrelevant, especially in the neural network and some exploratory summaries, but it was not the dominant signal we initially expected.
@@ -522,46 +567,29 @@ The PCA exercise was another useful surprise.
 It showed clear overlap across the feature set, especially among momentum variables, volatility variables, and some news-related variables.
 That helps explain why regularization mattered and why several different models kept returning similar predictors near the top.
 
-\section{Next Steps: Error Analysis}
-
-A useful next step would be error analysis.
-So far, the report mainly evaluates average performance over the full 2025 test set.
-That is useful, but it does not tell us whether the models fail in the same way under every type of market condition.
-
-The next thing we want to do is break the errors into different environments.
-In particular, we want to compare model behavior during high-volatility periods, calmer periods, and days with especially high geopolitical oil-news coverage.
-This would help answer a more detailed question:
-is the model weak everywhere, or is it only weak under specific market conditions?
-
-This kind of analysis could be important for interpretation.
-For example, it is possible that the models perform better during calmer periods, when the market reacts more slowly and the data are less noisy.
-It is also possible that they perform worse during sudden high-volatility episodes, when oil prices move because of shocks that are hard to summarize with daily aggregates.
-Likewise, days with very high geopolitical oil-news coverage may contain more signal, or they may simply reflect chaotic event periods where prediction becomes even harder.
-
-Doing this error analysis would make the project stronger because it would move the discussion from average performance to conditional performance.
-That would give us a clearer idea of when the models are useful, when they break down, and what kinds of new features might be most valuable in the next version of the project.
 
 \section{Conclusion}
 
-The main conclusion is direct:
-the current project pipeline does find some signal for next-day WTI direction, but the signal is weak.
+The current project pipeline does find some signal for next-day WTI direction, but the signal is weak.
 All of the trained models improve on the naive baselines, which means the data contain useful information.
 At the same time, the gains are modest, and no model is close to a highly accurate forecasting system.
-That is the central empirical result of the project.
+
+At the same time, the error analysis shows that the signal is not equally weak in every environment.
+For the neural network, accuracy rose from 0.545 in the full test set to 0.585 in high-volatility periods and to 0.631 on days with especially high geopolitical oil-news coverage.
+This means the project's answer is slightly more nuanced than a single average metric suggests.
+WTI direction is hard to predict overall, but some periods appear to contain more usable information than others.
 
 Substantively, the results suggest that short-run WTI direction is linked to a combination of recent momentum, macro-financial conditions, and oil-news intensity.
 Variables such as \texttt{cum10}, \texttt{lag1}, \texttt{brent}, \texttt{rate10y}, and some news-volume measures appeared repeatedly across the linear, tree-based, and neural-network results.
 This consistency is important because it suggests that the project is detecting a real pattern, even if that pattern is not strong enough to produce high predictive power.
 
 From a machine-learning point of view, one major lesson is that better workflow does not guarantee a large jump in performance.
-The project now has a much stronger structure than the earlier draft:
-cleaner preprocessing, more feature engineering, exploratory PCA, a broader set of models, and saved interpretation outputs.
-Those improvements made the project more rigorous and easier to evaluate.
-But they also made it clear that some prediction problems remain difficult even after the modeling pipeline improves.
+But this clearly shows that some prediction problems remain difficult even after the modeling pipeline improves.
 
-If we continued this project, the next steps would be practical and focused.
-We would expand the text side of the data beyond simple daily tone averages, add more event-specific variables such as OPEC decisions or sanctions dates, test alternative targets such as larger price moves, and study model errors under different market conditions.
-Taken together, these steps would help answer a more useful policy question:
-not only whether oil-price direction is predictable on average, but also when it is more predictable and why.
+If we had more time and effectively unlimited resources, we would extend the project in a much bigger way.
+We would collect higher-frequency market data, richer text data, and more detailed policy and geopolitical event data from many sources instead of relying mainly on daily aggregates.
+We would also build stronger text features using full article content, topic models, and large language models to separate different kinds of oil news, such as supply shocks, war risk, sanctions, OPEC policy, and demand concerns.
+On the modeling side, we would compare the current tabular models with larger sequence models that can learn patterns across many days at once.
+Finally, we would test the model across longer time periods and across other oil benchmarks to see whether the patterns we found are stable or whether they only appear in specific years and market conditions.
 
 \end{document}
