@@ -172,9 +172,11 @@ def all_models(**kwargs):
     """
     Return all nonlinear models used in the evaluation script.
     """
+    from src.xgboost_model import XGBoostModel
 
     models = [
-        RandomForestModel(**kwargs)
+        RandomForestModel(**kwargs),
+        XGBoostModel(**kwargs),
     ]
 
     return models
