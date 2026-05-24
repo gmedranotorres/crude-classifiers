@@ -1,0 +1,2 @@
+timestamp,dataset_rows,date_range_start,date_range_end,class_balance_up,n_features,features,n_models,main_metric
+20260523_202616,1281,2021-02-02,2025-12-30,0.5050741608118657,20,"w_1, w_2, w_3, w_4, w_5, w_6, w_10, gdelt_oil_news_count, gdelt_oil_avg_tone, gdelt_geopolitical_oil_tone, gdelt_geopolitical_oil_count, gdelt_geopolitical_oil_share, lag_return_1, lag_return_5, rolling_vol_5, cum_return_10, cum_return_20, ma_cross, rolling_vol_10, rolling_vol_20",6,roc_auc
