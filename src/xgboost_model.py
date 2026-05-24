@@ -72,14 +72,11 @@ class XGBoostModel:
         # Use time-based cross-validation (same as RandomForestModel)
         cv = TimeSeriesSplit(n_splits=self.n_splits)
 
-        # Base XGBoost model
-        # eval_metric="logloss" suppresses a deprecation warning when no
-        # early-stopping is used; use_label_encoder=False silences another
-        # legacy warning present in older xgboost versions.
+        # Base XGBoost model.
+        # eval_metric="logloss" sets the evaluation metric explicitly.
         base_model = XGBClassifier(
             objective="binary:logistic",
             eval_metric="logloss",
-            use_label_encoder=False,
             random_state=self.random_state,
             n_jobs=-1,
         )
