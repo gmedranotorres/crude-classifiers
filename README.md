@@ -1,1 +1,127 @@
-# project-crude_classifiers
+# Predicting Next-Day WTI Direction with Market Data and Oil News
+
+## Team
+
+- María Hernández Velástegui
+- Brenda Jocelyn Sánchez Mendoza
+- Gabriela Norley Medrano Torres
+- Luis Emilio Santos Burgoa Suchomlinow
+
+## Final Abstract
+
+This project studies a simple but difficult question: can we predict whether the price of West Texas Intermediate (WTI) crude oil will go up or down on the next trading day? We combine daily market and macro-financial variables with daily oil-news variables to build a binary classification dataset. The market side includes Brent prices, volatility indexes, the stock market, the dollar, and interest rates. The news side comes from GDELT and measures oil-news volume, tone, and geopolitical oil-news coverage. We also engineer extra price-based features such as lagged returns, rolling volatility, cumulative returns, and moving-average signals.
+
+We compare linear and non-linear machine learning methods on the same time-ordered train/test split. The final comparison includes L1 logistic regression, L2 logistic regression, Elastic Net, Random Forest, XGBoost, and a small neural network, along with simple baselines. The main result is that the data do contain some predictive signal, but the signal is weak overall. The neural network reaches the best AUC-ROC at about 0.582, while L1 Lasso gives the best accuracy at about 0.576. A simple error analysis shows that performance is somewhat stronger during high-volatility periods and especially on days with especially high geopolitical oil-news coverage. The project suggests that recent momentum, macro-financial conditions, and oil-news intensity matter, but that next-day WTI direction remains a hard forecasting problem.
+
+## Project Screenshot
+
+This is one of the final project outputs used in the report.
+
+![Neural network predictions versus true outcomes](report/neural_network_truth_vs_prediction.png)
+
+
+## How To Run The Project
+
+The current official pipeline used in the report and presentation is the
+`run_all_models.py` workflow. It uses the saved processed dataset and runs the
+full final comparison with baselines, linear models, Random Forest, XGBoost,
+and the neural network.
+
+```bash
+uv sync
+uv run python src/preprocessing.py
+uv run python run_all_models.py
+```
+
+This path is the one that matches the current paper and slide deck.
+
+## Exploratory Workflow
+
+The repository also contains a newer exploratory branch of the pipeline built
+around:
+
+- a larger engineered feature space from `src/preprocessing.py`
+- a selected 15-feature subset in `src/features.py`
+- threshold-tuned evaluation in `src/evaluation.py`
+- exploratory `Random Forest` and `SVM (RBF)` scripts
+- walk-forward validation in `src/run_walk_forward.py`
+
+These files are useful for experimentation, but they are not yet the official
+workflow used in the final report.
+
+Exploratory commands:
+
+```bash
+uv run python src/random_forest.py
+uv run python src/svm.py
+uv run python src/run_walk_forward.py
+```
+
+
+## Main Outputs
+
+Important output locations in the repository:
+
+- `data/processed/merged_dataset.csv`
+- `data/results/`
+- `report/project_report.tex`
+- `report/project_report.pdf`
+
+## Data Sources
+
+The project uses two main data sources.
+
+1. Federal Reserve Economic Data (FRED)
+   - Used for WTI, Brent, OVX, VIX, S&P 500, the broad U.S. dollar index, and the 10-year Treasury yield
+   - Website: [https://fred.stlouisfed.org/](https://fred.stlouisfed.org/)
+   - API documentation: [https://fred.stlouisfed.org/docs/api/fred/overview.html](https://fred.stlouisfed.org/docs/api/fred/overview.html)
+
+2. GDELT Project, Global Knowledge Graph (GKG)
+   - Used for oil-news counts, average tone, geopolitical oil-news tone, geopolitical oil-news counts, and geopolitical oil-news share
+   - Main site: [https://www.gdeltproject.org/](https://www.gdeltproject.org/)
+   - GKG documentation: [https://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.pdf](https://data.gdeltproject.org/documentation/GDELT-Global_Knowledge_Graph_Codebook-V2.pdf)
+
+## Code Organization
+
+We organize the repository as follows:
+
+```text
+project-crude_classifiers/
+├── data/                              # raw, processed, and saved results
+│   ├── fred/
+│   ├── gdelt/
+│   ├── processed/
+│   └── results/
+├── milestones/                        # milestone writeups
+├── report/                            # final paper, figures, and compiled PDF
+│   ├── project_report.tex
+│   ├── project_report.pdf
+│   ├── wti_price_timeline.png
+│   └── neural_network_truth_vs_prediction.png
+├── src/
+│   ├── fred_api.py                    # FRED data fetcher
+│   ├── gdelt.py                       # GDELT BigQuery extractor
+│   ├── reading_query.py               # helper for reading BigQuery outputs
+│   ├── preprocessing.py               # merge FRED + GDELT, build target
+│   ├── features.py                    # exploratory 15-feature subset
+│   ├── evaluation.py                  # train/test split and metrics
+│   ├── linear_models.py               # L1, L2, and Elastic Net models
+│   ├── nonlinear_models.py            # Random Forest wrapper
+│   ├── random_forest.py               # exploratory RF workflow
+│   ├── svm.py                         # exploratory SVM workflow
+│   ├── run_walk_forward.py            # exploratory walk-forward validation
+│   ├── xgboost_model.py               # XGBoost model
+│   ├── neural_network.py              # PyTorch MLP model
+│   ├── pca_analysis.py                # exploratory PCA diagnostics
+│   ├── plot_wti_intro.py              # introduction figure
+│   ├── plot_results_truth.py          # prediction vs truth figure
+│   └── error_analysis.py              # conditional error analysis
+├── run_all_models.py                  # unified final model comparison
+├── run_models.py                      # linear-model runner
+├── run_nonlinear_models.py            # nonlinear-model runner
+├── run_xgboost.py                     # standalone XGBoost runner
+├── main.py                           
+├── pyproject.toml
+├── uv.lock
+└── README.md
+```

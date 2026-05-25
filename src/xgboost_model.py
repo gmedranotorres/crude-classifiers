@@ -66,11 +66,11 @@ class XGBoostModel:
         # We use time-based cross-validation 
         cv = TimeSeriesSplit(n_splits=self.n_splits)
 
-        # Base XGBoost model
+        # Base XGBoost model.
+        # eval_metric="logloss" sets the evaluation metric explicitly.
         base_model = XGBClassifier(
             objective="binary:logistic",
             eval_metric="logloss",
-            use_label_encoder=False,
             random_state=self.random_state,
             n_jobs=-1,
         )
