@@ -1,0 +1,9 @@
+model,type,accuracy,balanced_acc,f1,auc_roc,brier
+Always up,baseline,0.473,0.500,0.642,,
+Coin flip,baseline,0.488,0.488,0.470,,
+Momentum,baseline,0.481,0.479,0.453,,
+L1 Lasso,linear,0.535,0.533,0.502,0.528,0.250
+L2 Ridge,linear,0.500,0.508,0.552,0.547,0.250
+Elastic Net,linear,0.465,0.469,0.487,0.527,0.251
+Random Forest,nonlinear,0.519,0.531,0.595,0.548,0.250
+XGBoost,nonlinear,0.521,0.538,0.619,0.572,0.250
