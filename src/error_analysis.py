@@ -18,7 +18,26 @@ from sklearn.metrics import accuracy_score, balanced_accuracy_score
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = PROJECT_ROOT / "data" / "processed" / "merged_dataset.csv"
-RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "all_models_20260523_202616"
+
+
+def _latest_results_dir() -> Path:
+    """
+    Find the most recent all_models_* results folder.
+
+    Avoids hardcoding a timestamp: run_all_models.py writes a new
+    timestamped folder each run, so we pick the latest one automatically.
+    """
+    results_root = PROJECT_ROOT / "data" / "results"
+    candidates = sorted(results_root.glob("all_models_*"))
+    if not candidates:
+        raise FileNotFoundError(
+            f"No all_models_* results folder found in {results_root}. "
+            "Run run_all_models.py first."
+        )
+    return candidates[-1]
+
+
+RESULTS_DIR = _latest_results_dir()
 PREDICTIONS_FILE = RESULTS_DIR / "neural_network_test_predictions.csv"
 SUMMARY_FILE = RESULTS_DIR / "error_analysis_summary.csv"
 DETAIL_FILE = RESULTS_DIR / "error_analysis_test_rows.csv"

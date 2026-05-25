@@ -19,7 +19,24 @@ from evaluation import time_ordered_split
 from neural_network import NeuralNetworkModel
 
 DATA_FILE = PROJECT_ROOT / "data" / "processed" / "merged_dataset.csv"
-RESULTS_DIR = PROJECT_ROOT / "data" / "results" / "all_models_20260523_202616"
+
+
+def _latest_results_dir() -> Path:
+    """
+    Find the most recent all_models_* results folder so the predictions
+    file lands alongside the latest model run instead of a hardcoded one.
+    """
+    results_root = PROJECT_ROOT / "data" / "results"
+    candidates = sorted(results_root.glob("all_models_*"))
+    if not candidates:
+        raise FileNotFoundError(
+            f"No all_models_* results folder found in {results_root}. "
+            "Run run_all_models.py first."
+        )
+    return candidates[-1]
+
+
+RESULTS_DIR = _latest_results_dir()
 PREDICTIONS_FILE = RESULTS_DIR / "neural_network_test_predictions.csv"
 OUTPUT_FILE = PROJECT_ROOT / "report" / "neural_network_truth_vs_prediction.png"
 

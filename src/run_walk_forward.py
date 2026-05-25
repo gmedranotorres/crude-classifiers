@@ -1,19 +1,25 @@
 """
-Walk-forward validation for the exploratory RF and SVM workflow.
+Walk-forward validation for Random Forest and SVM using
+evaluation.run_walk_forward_validation.
 
-This script uses the 15-feature subset in src/features.py and evaluates
-the exploratory Random Forest and SVM models across expanding time splits.
+Pattern: hyperparameters were pre-tuned once on a single holdout (see
+random_forest.py / svm.py). Here we freeze those best params and walk
+forward with them across expanding-window folds. Re-tuning inside every
+fold would be ~25 grid searches and is rarely worth the cost on this data.
 
-Run:
-    uv run python src/run_walk_forward.py
+We freeze a parameter by passing a single-value grid: GridSearchCV then has
+exactly one configuration to "search", so no real tuning happens — it just
+fits that configuration on each fold.
+
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-
 import pandas as pd
 
+# Imports work whether run as a module (python -m src.run_walk_forward)
+# or as a script from inside src/ (python src/run_walk_forward.py).
 try:
     from features import FEATURES, load_features
     from random_forest import RandomForestModel
@@ -26,12 +32,13 @@ except ModuleNotFoundError:
     from src.evaluation import run_walk_forward_validation
 
 
-ROOT = Path(__file__).resolve().parent.parent
-CSV_PATH = ROOT / "data" / "processed" / "merged_dataset.csv"
+_ROOT = Path(__file__).resolve().parent.parent
+CSV_PATH = _ROOT / "data" / "processed" / "merged_dataset.csv"
 
-# Best params from the exploratory single-holdout search.
-# We pass them as one-value grids so the model wrappers still use
-# their existing GridSearchCV-based fit() method.
+
+# Best params from the single-holdout CV grid search already run in
+# random_forest.py and svm.py. We express each as a single-value grid so
+# the model "freezes" that configuration instead of re-tuning every fold.
 RF_BEST_GRID = {
     "n_estimators": [300],
     "max_depth": [3],
@@ -39,16 +46,20 @@ RF_BEST_GRID = {
     "max_features": ["sqrt"],
 }
 
+# SVM grid keys use the pipeline prefix "svc__" (see svm.py). kernel is already
+# fixed to "rbf" inside the pipeline, so we only freeze C and gamma.
+# These match what svm.py selects when tuned on the current 15-feature data
+# (C=0.1 from an earlier feature set was over-regularized and scored poorly).
 SVM_BEST_GRID = {
-    "svc__C": [0.1],
+    "svc__C": [1.0],
     "svc__gamma": [0.005],
 }
 
 
 def main(n_splits: int = 5) -> None:
     df = load_features(CSV_PATH)
-    feats = [col for col in FEATURES if col in df.columns]
-
+    feats = [c for c in FEATURES if c in df.columns]
+    df = df.dropna(subset=feats + ["target"])
     print(f"Walk-forward on {len(df)} rows, {n_splits} folds, {len(feats)} features\n")
 
     results = run_walk_forward_validation(
@@ -61,6 +72,7 @@ def main(n_splits: int = 5) -> None:
         n_splits=n_splits,
     )
 
+    # Per-fold AUC table (rows = fold, cols = model)
     print("Per-fold ROC AUC:")
     print(
         results.pivot_table(index="fold", columns="model", values="auc_roc")
@@ -68,7 +80,8 @@ def main(n_splits: int = 5) -> None:
         .to_string()
     )
 
-    print("\nSummary across folds (mean ± std):")
+    # Summary across folds
+    print("\nSummary across folds (mean +/- std):")
     summary = (
         results.groupby("model")
         .agg(

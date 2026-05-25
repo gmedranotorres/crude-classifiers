@@ -243,7 +243,6 @@ Why this likely happened:
 In contrast, news \emph{volume} and geopolitical coverage counts were often more useful than tone.
 \end{frame}
 
-
 \begin{frame}{Exploratory Walk-Forward Results}
 \begin{table}
 \centering
@@ -252,8 +251,8 @@ In contrast, news \emph{volume} and geopolitical coverage counts were often more
 \toprule
 Model & Mean AUC-ROC & Mean Accuracy & Mean Balanced Acc. \\
 \midrule
-Random Forest & 0.572 & 0.542 & 0.542 \\
-SVM (RBF) & 0.451 & 0.509 & 0.493 \\
+Random Forest & 0.566 & 0.544 & 0.541 \\
+SVM (RBF) & 0.526 & 0.521 & 0.515 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -262,12 +261,11 @@ SVM (RBF) & 0.451 & 0.509 & 0.493 \\
 
 \begin{itemize}
 \item The exploratory Random Forest stayed near the official tree-model results.
-\item The SVM performed poorly, even with selected features and threshold tuning.
+\item The SVM was the weakest model, with a wide spread across folds, even with selected features and threshold tuning.
 \item We might expect that adding another flexible non-linear model would reveal more signal.
 But that did not happen here.
 \end{itemize}
 \end{frame}
-
 
 \begin{frame}{A Visual of the Weak-but-Real Signal}
 \begin{center}
