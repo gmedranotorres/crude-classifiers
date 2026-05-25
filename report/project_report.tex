@@ -242,6 +242,20 @@ The main hyperparameter choices we tune are:
 This common training setup makes the comparison fair.
 Each model sees the same features, the same dates, and the same evaluation rules.
 
+\subsection*{Exploratory Extension: SVM and Walk-Forward Validation}
+
+In addition to the main official pipeline, we also tested a smaller exploratory branch of the project.
+This branch used a larger engineered dataset created in preprocessing, then selected a 15-feature subset for an alternative Random Forest and an RBF-kernel Support Vector Machine (SVM).
+The exploratory feature set focused more heavily on short-run momentum, volatility changes, cross-asset divergences, and lagged news signals.
+
+This branch also used a slightly different evaluation idea.
+Instead of keeping the classification cutoff fixed at 0.5, it chose the cutoff on a validation slice of the training set.
+The goal was to reduce the imbalance between false positives and false negatives before evaluating on the later test window.
+We also used walk-forward validation with expanding time splits as a robustness check.
+
+We do not treat this branch as the official final pipeline of the project, because the report's main comparison still comes from \texttt{run\_all\_models.py}.
+Still, the exploratory branch is useful because it shows what happens when we change both the feature representation and the evaluation strategy.
+
 \subsection*{Model Form and Loss Functions}
 
 \textbf{Linear models.}
@@ -541,6 +555,33 @@ the model may be able to extract a somewhat clearer signal from the combined mar
 
 Overall, this simple error analysis suggests that the model is not equally weak in every environment.
 
+\subsection*{Exploratory SVM and Walk-Forward Results}
+
+We also ran the exploratory Random Forest and SVM branch with five-fold walk-forward validation.
+Here, the model is trained repeatedly on earlier periods and tested on the next period, which gives a stricter picture of time-series stability.
+
+\begin{table}[H]
+\centering
+\caption{Exploratory walk-forward summary for the RF/SVM branch}
+\begin{tabular}{lccc}
+\toprule
+Model & Mean AUC-ROC & Mean Accuracy & Mean Balanced Accuracy \\
+\midrule
+Random Forest (exploratory) & 0.572 & 0.542 & 0.542 \\
+SVM (RBF, exploratory) & 0.451 & 0.509 & 0.493 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two findings stand out.
+First, the exploratory Random Forest reached a mean walk-forward AUC-ROC of about 0.572, which is close to the level of the official single-split tree-based results.
+That is useful because it suggests that some of the signal in the tree models is not entirely coming from one lucky holdout period.
+
+Second, the exploratory SVM did not perform well.
+Its mean AUC-ROC was about 0.451, which is below random ranking.
+This is an important negative result.
+It suggests that a non-linear margin-based model is not automatically a good fit for this problem, even when we give it a selected feature set and threshold tuning.
+
 \section{Surprises}
 
 One surprise is how hard this prediction problem remains even after improving the full workflow.
@@ -557,6 +598,12 @@ The error-analysis results also added one more surprise.
 We expected the model to do worse in more chaotic environments, but that was not always true.
 In the 2025 test set, the neural network did a little better during high-volatility periods than in the full sample, and it did best of all on days with especially high geopolitical oil-news coverage.
 That result suggests the model may be picking up clearer signals when the market is reacting to large or highly visible events.
+
+The exploratory SVM branch added another useful surprise, but in the opposite direction.
+We expected that adding a different non-linear model family might reveal another source of predictive power.
+Instead, the SVM performed poorly in walk-forward validation, with mean AUC below 0.50.
+This reminded us that non-linearity by itself is not enough.
+If the signal is weak, some flexible models can simply add noise rather than useful structure.
 
 We were also surprised that news \emph{volume} looked more stable than news \emph{tone}.
 Across several results, total oil-news coverage or geopolitical coverage counts were more consistently useful than average tone measures.
@@ -578,6 +625,12 @@ At the same time, the error analysis shows that the signal is not equally weak i
 For the neural network, accuracy rose from 0.545 in the full test set to 0.585 in high-volatility periods and to 0.631 on days with especially high geopolitical oil-news coverage.
 This means the project's answer is slightly more nuanced than a single average metric suggests.
 WTI direction is hard to predict overall, but some periods appear to contain more usable information than others.
+
+The exploratory RF/SVM branch leads to a similar conclusion.
+The extra walk-forward validation gave the Random Forest a mean AUC-ROC of about 0.572, which is broadly consistent with the official tree-based results.
+But the SVM performed poorly, with mean AUC below 0.50.
+So even after expanding the feature engineering and changing the threshold strategy, the project still points to the same main lesson:
+some methods can capture a weak signal, but the problem remains hard and model choice alone does not solve that difficulty.
 
 Substantively, the results suggest that short-run WTI direction is linked to a combination of recent momentum, macro-financial conditions, and oil-news intensity.
 Variables such as \texttt{cum10}, \texttt{lag1}, \texttt{brent}, \texttt{rate10y}, and some news-volume measures appeared repeatedly across the linear, tree-based, and neural-network results.

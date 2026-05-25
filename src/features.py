@@ -11,9 +11,8 @@ import pandas as pd
 
 
 # ── Feature list ──────────────────────────────────────────────────────────────
-# 15 features selected by RF importance from the full 64-column dataset.
-# Dropped: 4 near-zero engineered signals (mom_signal, vol_regime,
-# trend_consistency, brent_mom) and low-MDI raw columns.
+# 15 features selected for the exploratory RF/SVM workflow from the
+# expanded engineered dataset built in preprocessing.py.
 FEATURES: list[str] = [
     # WTI short-term momentum
     "rolling_return_mean_5",

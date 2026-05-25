@@ -22,11 +22,39 @@ This is one of the final project outputs used in the report.
 
 ## How To Run The Project
 
+The current official pipeline used in the report and presentation is the
+`run_all_models.py` workflow. It uses the saved processed dataset and runs the
+full final comparison with baselines, linear models, Random Forest, XGBoost,
+and the neural network.
 
 ```bash
 uv sync
 uv run python src/preprocessing.py
 uv run python run_all_models.py
+```
+
+This path is the one that matches the current paper and slide deck.
+
+## Exploratory Workflow
+
+The repository also contains a newer exploratory branch of the pipeline built
+around:
+
+- a larger engineered feature space from `src/preprocessing.py`
+- a selected 15-feature subset in `src/features.py`
+- threshold-tuned evaluation in `src/evaluation.py`
+- exploratory `Random Forest` and `SVM (RBF)` scripts
+- walk-forward validation in `src/run_walk_forward.py`
+
+These files are useful for experimentation, but they are not yet the official
+workflow used in the final report.
+
+Exploratory commands:
+
+```bash
+uv run python src/random_forest.py
+uv run python src/svm.py
+uv run python src/run_walk_forward.py
 ```
 
 
@@ -75,9 +103,13 @@ project-crude_classifiers/
 │   ├── gdelt.py                       # GDELT BigQuery extractor
 │   ├── reading_query.py               # helper for reading BigQuery outputs
 │   ├── preprocessing.py               # merge FRED + GDELT, build target
+│   ├── features.py                    # exploratory 15-feature subset
 │   ├── evaluation.py                  # train/test split and metrics
 │   ├── linear_models.py               # L1, L2, and Elastic Net models
 │   ├── nonlinear_models.py            # Random Forest wrapper
+│   ├── random_forest.py               # exploratory RF workflow
+│   ├── svm.py                         # exploratory SVM workflow
+│   ├── run_walk_forward.py            # exploratory walk-forward validation
 │   ├── xgboost_model.py               # XGBoost model
 │   ├── neural_network.py              # PyTorch MLP model
 │   ├── pca_analysis.py                # exploratory PCA diagnostics
