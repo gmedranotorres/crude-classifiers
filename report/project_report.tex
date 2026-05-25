@@ -147,30 +147,30 @@ Table~\ref{tab:features} shows that mapping.
 \small
 \caption{Features used in the model comparison}
 \label{tab:features}
-\begin{tabular}{p{0.10\textwidth} p{0.17\textwidth} p{0.58\textwidth}}
+\begin{tabular}{p{0.20\textwidth} p{0.65\textwidth}}
 \toprule
-Index & Simple name & Meaning \\
+Simple name & Meaning \\
 \midrule
-\texttt{w\_1} & \texttt{brent} & Brent crude oil price \\
-\texttt{w\_2} & \texttt{ovx} & Oil volatility index \\
-\texttt{w\_3} & \texttt{vix} & Stock market volatility index \\
-\texttt{w\_4} & \texttt{sp500} & S\&P 500 index \\
-\texttt{w\_5} & \texttt{usd} & Broad U.S. dollar index \\
-\texttt{w\_6} & \texttt{rate10y} & 10-year Treasury yield \\
-\texttt{w\_7} & \texttt{spread} & WTI minus Brent spread \\
-\texttt{w\_8} & \texttt{news\_count} & Number of oil-related GDELT news records \\
-\texttt{w\_9} & \texttt{news\_tone} & Average tone of all oil-related news \\
-\texttt{w\_{10}} & \texttt{geo\_tone} & Average tone of oil news tied to Iran, Ukraine, war, conflict, or sanctions \\
-\texttt{w\_{11}} & \texttt{geo\_count} & Count of geopolitical oil-news records \\
-\texttt{w\_{12}} & \texttt{geo\_share} & Share of oil news that is geopolitical \\
-\texttt{w\_{13}} & \texttt{lag1} & One-day lagged WTI return \\
-\texttt{w\_{14}} & \texttt{lag5} & Five-day lagged WTI return \\
-\texttt{w\_{15}} & \texttt{vol5} & Five-day rolling volatility of WTI returns \\
-\texttt{w\_{16}} & \texttt{cum10} & Ten-day cumulative WTI return \\
-\texttt{w\_{17}} & \texttt{cum20} & Twenty-day cumulative WTI return \\
-\texttt{w\_{18}} & \texttt{ma\_cross} & Difference between the 5-day and 20-day moving averages \\
-\texttt{w\_{19}} & \texttt{vol10} & Ten-day rolling volatility of WTI returns \\
-\texttt{w\_{20}} & \texttt{vol20} & Twenty-day rolling volatility of WTI returns \\
+\texttt{brent} & Brent crude oil price \\
+\texttt{ovx} & Oil volatility index \\
+\texttt{vix} & Stock market volatility index \\
+\texttt{sp500} & S\&P 500 index \\
+\texttt{usd} & Broad U.S. dollar index \\
+\texttt{rate10y} & 10-year Treasury yield \\
+\texttt{spread} & WTI minus Brent spread \\
+\texttt{news\_count} & Number of oil-related GDELT news records \\
+\texttt{news\_tone} & Average tone of all oil-related news \\
+\texttt{geo\_tone} & Average tone of oil news tied to Iran, Ukraine, war, conflict, or sanctions \\
+\texttt{geo\_count} & Count of geopolitical oil-news records \\
+\texttt{geo\_share} & Share of oil news that is geopolitical \\
+\texttt{lag1} & One-day lagged WTI return \\
+\texttt{lag5} & Five-day lagged WTI return \\
+\texttt{vol5} & Five-day rolling volatility of WTI returns \\
+\texttt{cum10} & Ten-day cumulative WTI return \\
+\texttt{cum20} & Twenty-day cumulative WTI return \\
+\texttt{ma\_cross} & Difference between the 5-day and 20-day moving averages \\
+\texttt{vol10} & Ten-day rolling volatility of WTI returns \\
+\texttt{vol20} & Twenty-day rolling volatility of WTI returns \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -328,7 +328,7 @@ We also ran PCA as an exploratory tool.
 PCA was not part of the final prediction table, but it helped us understand how much overlap existed across the 20 features.
 This was useful because several of our variables are clearly related, especially the volatility windows, the momentum measures, and the oil-news measures.
 
-The PCA summary showed that the first 10 principal components explain about 90\% of the training-set variance, and 12 components explain about 95\%.
+The PCA summary showed that the first 8 principal components explain about 90\% of the training-set variance, and 10 components explain about 95\%.
 That means the feature space has meaningful redundancy. This is not surprising, but it is a good reminder that the models are trying to learn in a space where many variables are correlated.
 
 \begin{table}[H]
@@ -338,10 +338,10 @@ That means the feature space has meaningful redundancy. This is not surprising, 
 \toprule
 Component & Explained variance & Cumulative variance \\
 \midrule
-PC1 & 0.308 & 0.308 \\
-PC2 & 0.170 & 0.478 \\
-PC3 & 0.117 & 0.594 \\
-PC4 & 0.078 & 0.673 \\
+PC1 & 0.348 & 0.348 \\
+PC2 & 0.161 & 0.508 \\
+PC3 & 0.103 & 0.612 \\
+PC4 & 0.074 & 0.685 \\
 \bottomrule
 \end{tabular}
 \end{table}

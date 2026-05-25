@@ -1,8 +1,6 @@
 """
 Final preprocessing pipeline for the WTI direction-prediction project.
 
-This version is the most complete preprocessing file. It:
-
     - Loads FRED features, WTI prices, and GDELT news/sentiment features
     - Aligns all data to a common trading-day index
     - Creates lagged, rolling, volatility, macro, news, and calendar features
@@ -20,9 +18,6 @@ Output:
 
 Usage from the project root:
     python -m src.preprocessing
-
-Or, if this file is in the project root:
-    python preprocessing.py
 """
 
 from __future__ import annotations
@@ -67,9 +62,10 @@ PROCESSED_OUT = DATA_DIR / "processed" / "merged_dataset.csv"
 
 TARGET_COL = "target"
 
-# Raw columns used to create engineered features.
-# These are dropped before saving so the model uses lagged/rolling/shifted
-# information rather than same-day raw values.
+KEEP_RAW_COLUMNS = True
+
+# Raw same-day columns. Listed here for documentation; only dropped when
+# KEEP_RAW_COLUMNS is False.
 RAW_COLUMNS_TO_DROP = [
     # Raw WTI columns
     "wti",
@@ -92,8 +88,9 @@ RAW_COLUMNS_TO_DROP = [
     "gdelt_geopolitical_oil_share",
 ]
 
-# Optional: drop raw moving-average price levels and keep only the crossover.
-# This avoids models relying too much on absolute price levels.
+# Always drop raw moving-average price LEVELS and keep only the crossover
+# (ma_cross), which is a momentum signal rather than a price level. This is
+# the one leakage-prevention drop we apply regardless of KEEP_RAW_COLUMNS.
 PRICE_LEVEL_COLUMNS_TO_DROP = ["ma_5", "ma_20"]
 
 
@@ -315,16 +312,20 @@ def finalize(df: pd.DataFrame) -> pd.DataFrame:
     """
     Clean final modeling dataset.
 
-    Drops raw same-day columns after engineered features are created, removes
-    infinite values, and drops rows with missing values caused by lags, rolling
-    windows, or unavailable inputs.
+    Drops the raw moving-average price levels (always), optionally drops the
+    other raw same-day columns (only if KEEP_RAW_COLUMNS is False), removes
+    infinite values, and drops rows with missing values caused by lags,
+    rolling windows, or unavailable inputs.
     """
     n_before = len(df)
 
-    drop_cols = [
-        col for col in RAW_COLUMNS_TO_DROP + PRICE_LEVEL_COLUMNS_TO_DROP
-        if col in df.columns
-    ]
+    # Always drop the price-level moving averages (leakage prevention).
+    # Only drop the other raw columns if KEEP_RAW_COLUMNS is False.
+    cols_to_consider = list(PRICE_LEVEL_COLUMNS_TO_DROP)
+    if not KEEP_RAW_COLUMNS:
+        cols_to_consider += RAW_COLUMNS_TO_DROP
+
+    drop_cols = [col for col in cols_to_consider if col in df.columns]
 
     df = df.drop(columns=drop_cols)
     df = df.replace([np.inf, -np.inf], np.nan)
@@ -337,7 +338,8 @@ def finalize(df: pd.DataFrame) -> pd.DataFrame:
     n_after = len(df)
 
     print(f"Finalize: kept {n_after}/{n_before} rows ({n_before - n_after} dropped).")
-    print(f"Dropped raw columns: {drop_cols}")
+    print(f"Dropped columns: {drop_cols}")
+    print(f"Keeping raw columns: {KEEP_RAW_COLUMNS}")
     print(f"Final columns: {len(df.columns)}")
 
     return df
