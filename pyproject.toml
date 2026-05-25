@@ -12,4 +12,6 @@ dependencies = [
     "scikit-learn>=1.8.0",
     "xgboost>=2.0.0",
     "torch",
+    "ipykernel>=7.2.0",
+    "matplotlib>=3.10.9",
 ]
