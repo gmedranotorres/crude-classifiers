@@ -52,3 +52,17 @@ report/*.log
 report/*.out
 report/*.pdf
 report/*.synctex.gz
+report/*.nav
+report/*.snm
+report/*.toc
+
+presentation/*.aux
+presentation/*.fdb_latexmk
+presentation/*.fls
+presentation/*.log
+presentation/*.out
+presentation/*.pdf
+presentation/*.synctex.gz
+presentation/*.nav
+presentation/*.snm
+presentation/*.toc
