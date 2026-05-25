@@ -243,6 +243,30 @@ Why this likely happened:
 In contrast, news \emph{volume} and geopolitical coverage counts were often more useful than tone.
 \end{frame}
 
+\begin{frame}{Exploratory Walk-Forward Results}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & Mean AUC-ROC & Mean Accuracy & Mean Balanced Acc. \\
+\midrule
+Random Forest & 0.566 & 0.544 & 0.541 \\
+SVM (RBF) & 0.526 & 0.521 & 0.515 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.8em}
+
+\begin{itemize}
+\item The exploratory Random Forest stayed near the official tree-model results.
+\item The SVM was the weakest model, with a wide spread across folds, even with selected features and threshold tuning.
+\item We might expect that adding another flexible non-linear model would reveal more signal.
+But that did not happen here.
+\end{itemize}
+\end{frame}
+
 \begin{frame}{A Visual of the Weak-but-Real Signal}
 \begin{center}
 \includegraphics[width=0.92\textwidth]{../report/neural_network_truth_vs_prediction.png}
@@ -270,6 +294,7 @@ The next steps would focus on improving the information, not only the algorithms
 \item More flexible models helped only a little, and simple linear models remained strong benchmarks.
 \item The more important lesson came from the error analysis: model performance changed across market conditions.
 \item In particular, the model looked stronger during high-volatility periods and especially during heavy geopolitical oil-news periods.
+\item The exploratory SVM branch reinforced the same lesson by failing to uncover a stronger signal.
 \end{itemize}
 
 \vspace{0.8em}
