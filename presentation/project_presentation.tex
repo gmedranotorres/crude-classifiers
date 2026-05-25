@@ -1,0 +1,279 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\usetheme{Boadilla}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Simple custom seminar palette
+\definecolor{OilBlue}{HTML}{183A5A}
+\definecolor{OilRust}{HTML}{B54A3A}
+\definecolor{OilSand}{HTML}{F3E7D3}
+\definecolor{OilSlate}{HTML}{2E2E2E}
+\definecolor{OilGray}{HTML}{6E7C86}
+
+\setbeamercolor{palette primary}{bg=OilBlue, fg=white}
+\setbeamercolor{palette secondary}{bg=OilRust, fg=white}
+\setbeamercolor{palette tertiary}{bg=OilBlue, fg=white}
+\setbeamercolor{structure}{fg=OilBlue}
+\setbeamercolor{frametitle}{bg=OilSand, fg=OilBlue}
+\setbeamercolor{title}{fg=OilBlue}
+\setbeamercolor{subtitle}{fg=OilGray}
+\setbeamercolor{normal text}{fg=OilSlate, bg=white}
+\setbeamercolor{block title}{bg=OilBlue, fg=white}
+\setbeamercolor{block body}{bg=OilSand, fg=OilSlate}
+\setbeamercolor{item projected}{bg=OilRust, fg=white}
+
+\title{Predicting Next-Day WTI Direction:\\A Machine Learning
+Approach}
+\subtitle{Lessons learned and surprises along the way}
+\author{
+María Hernández Velástegui \and
+Brenda Jocelyn Sánchez Mendoza \and
+Gabriela Norley Medrano Torres \and
+Luis Emilio Santos Burgoa Suchomlinow
+}
+\institute{University of Chicago}
+\date{CAPP 30254, Spring 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{The Big Question}
+
+\vspace{0.5em}
+
+\begin{center}
+\Large
+Can market data and oil-related news help predict whether WTI will go up or down on the next trading day?
+\end{center}
+
+\vspace{0.8em}
+
+Why this matters:
+\begin{itemize}
+\item WTI affects inflation, transportation, and household costs.
+\item Oil prices react quickly to war, sanctions, and supply shocks.
+\item Even a small predictive signal could matter for policy and market analysis.
+\item Oil price forecasting is a classic problem where machine learning could help.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Project Goal}
+This project was not mainly about predicting the exact oil price.
+
+\vspace{0.5em}
+
+Instead, we turned the problem into a binary classification task:
+
+\[
+y_t =
+\begin{cases}
+1 & \text{if } \text{WTI}_{t+1} > \text{WTI}_t \\
+0 & \text{otherwise}
+\end{cases}
+\]
+
+\vspace{0.5em}
+
+Our goal was to test whether machine learning could extract a useful signal from:
+\begin{itemize}
+\item market and macro-financial variables
+\item oil-related news variables
+\item engineered price features such as lags, momentum, and volatility
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why We Thought ML Might Help}
+\begin{itemize}
+\item Oil prices probably do not move because of one variable alone.
+\item The signal may come from many small effects happening at the same time.
+\item That is exactly the kind of problem where machine learning can help.
+\end{itemize}
+
+\vspace{0.8em}
+
+Our expectation at the start was:
+\begin{center}
+\Large
+more flexible models would clearly outperform simple ones.
+\end{center}
+\end{frame}
+
+\begin{frame}{Oil Prices Are Hard to Predict}
+\begin{center}
+\includegraphics[width=0.92\textwidth]{../report/wti_price_timeline.png}
+\end{center}
+
+\vspace{-0.3em}
+{\footnotesize Source: FRED WTI crude oil price series.}
+\end{frame}
+
+\begin{frame}{What We Actually Found}
+\scriptsize
+\begin{table}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Model & Accuracy & Balanced Acc. & F1 & AUC-ROC & Brier \\
+\midrule
+Neural Network (MLP) & 0.545 & 0.538 & 0.466 & 0.582 & 0.246 \\
+L2 Ridge & 0.537 & 0.552 & 0.625 & 0.578 & 0.249 \\
+XGBoost & 0.521 & 0.538 & 0.619 & 0.572 & 0.250 \\
+L1 Lasso & 0.576 & 0.576 & 0.566 & 0.571 & 0.247 \\
+Elastic Net & 0.541 & 0.546 & 0.563 & 0.571 & 0.248 \\
+Random Forest & 0.518 & 0.534 & 0.615 & 0.566 & 0.248 \\
+Always up & 0.471 & 0.500 & 0.640 & -- & -- \\
+Coin flip & 0.486 & 0.486 & 0.468 & -- & -- \\
+Momentum & 0.482 & 0.481 & 0.453 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{0.3em}
+{\footnotesize Source: Authors' calculations from the 2025 test set.}
+\end{frame}
+
+\begin{frame}{What We Actually Found}
+\begin{itemize}
+\item The models do beat simple baselines.
+\item But the gains are still small.
+\item The neural network has the best AUC-ROC at 0.582.
+\item L1 Lasso has the best accuracy and balanced accuracy.
+\item The gap between the simple and flexible models is small.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Main Surprise}
+\begin{center}
+\Large
+The harder lesson was that better models do not solve a weak-signal problem.
+\end{center}
+
+\vspace{1em}
+
+\begin{itemize}
+\item The neural network resulted in the highest AUC-ROC.
+\item But the linear models stayed very competitive, around the same level.
+\item More complexity did not create a large jump in performance.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{What We Misunderstood at First}
+At first, we thought the problem might mainly be, that our models were not powerful enough to extract the signal.
+
+
+\vspace{0.8em}
+
+But the project pushed us toward a different interpretation:
+
+\begin{itemize}
+\item the real bottleneck is not only the model
+\item the real bottleneck is signal strength in the data
+\item better workflow helps, but it does not create information that is not there
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Another Surprise: Error Analysis}
+When we looked only at the average test-set metric, the signal looked weak.
+
+\vspace{0.8em}
+
+But a simple error analysis changed the story:
+
+\begin{table}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Group & Accuracy & Balanced accuracy \\
+\midrule
+Full test set & 0.545 & 0.538 \\
+High volatility & 0.585 & 0.569 \\
+Calm period & 0.554 & 0.552 \\
+High geopolitical news & 0.631 & 0.618 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Why This Was Interesting}
+We expected the model to do worse when the market became more chaotic.
+
+\vspace{0.8em}
+
+Instead:
+\begin{itemize}
+\item it did a little better during high-volatility periods
+\item it did best on days with especially high geopolitical oil-news coverage
+\end{itemize}
+
+\vspace{0.8em}
+
+That suggests an important ML lesson:
+\begin{center}
+\Large
+average performance can hide where the real signal is.
+\end{center}
+\end{frame}
+
+\begin{frame}{What Probably Failed}
+One thing that did not work as strongly as we expected was daily news tone.
+
+\vspace{0.8em}
+
+Why this likely happened:
+\begin{itemize}
+\item a daily average tone score is very coarse
+\item it can smooth over event-level differences
+\item not all oil news means the same thing
+\end{itemize}
+
+\vspace{0.8em}
+
+In contrast, news \emph{volume} and geopolitical coverage counts were often more useful than tone.
+\end{frame}
+
+\begin{frame}{A Visual of the Weak-but-Real Signal}
+\begin{center}
+\includegraphics[width=0.92\textwidth]{../report/neural_network_truth_vs_prediction.png}
+\end{center}
+
+\vspace{-0.3em}
+{\footnotesize Source: Authors' calculations from the 2025 test set.}
+\end{frame}
+
+\begin{frame}{If we had more time...}
+The next steps would focus on improving the information, not only the algorithms.
+
+\begin{itemize}
+\item build richer text features from full article content.
+\item separate different types of oil news, such as war risk, OPEC decisions, and sanctions.
+\item add event-specific policy variables.
+\item test whether the signal stays stronger in high-volatility and high-geopolitical-news periods.
+\item compare current tabular models with sequence models that learn across many days.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusion}
+\begin{itemize}
+\item We did find some signal for next-day WTI direction, but the signal was weak overall.
+\item More flexible models helped only a little, and simple linear models remained strong benchmarks.
+\item The more important lesson came from the error analysis: model performance changed across market conditions.
+\item In particular, the model looked stronger during high-volatility periods and especially during heavy geopolitical oil-news periods.
+\end{itemize}
+
+\vspace{0.8em}
+
+\end{frame}
+
+\end{document}
