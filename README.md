@@ -13,9 +13,7 @@ This project studies a simple but difficult question: can we predict whether the
 
 We compare linear and non-linear machine learning methods on the same time-ordered train/test split. The final comparison includes L1 logistic regression, L2 logistic regression, Elastic Net, Random Forest, XGBoost, and a small neural network, along with simple baselines. The main result is that the data do contain some predictive signal, but the signal is weak overall. The neural network reaches the best AUC-ROC at about 0.582, while L1 Lasso gives the best accuracy at about 0.576. A simple error analysis shows that performance is somewhat stronger during high-volatility periods and especially on days with especially high geopolitical oil-news coverage. The project suggests that recent momentum, macro-financial conditions, and oil-news intensity matter, but that next-day WTI direction remains a hard forecasting problem.
 
-## Project Screenshot
-
-This is one of the final project outputs used in the report.
+## Project
 
 ![Neural network predictions versus true outcomes](report/neural_network_truth_vs_prediction.png)
 
@@ -29,6 +27,9 @@ and the neural network.
 
 ```bash
 uv run python run_all_models.py
+
+# Optional: to rerun all data processing.
+uv run python src/preprocessing.py
 ```
 
 
@@ -82,6 +83,8 @@ project-crude_classifiers/
 │   ├── plot_wti_intro.py              # introduction figure
 │   ├── plot_results_truth.py          # prediction vs truth figure
 │   └── error_analysis.py              # conditional error analysis
+├── exploratory/                       # final paper source and report figures
+│   ├── nonlinear_models.ipynb         # exploratory file
 ├── run_all_models.py                  # unified final model comparison
 ├── nonlinear_models.ipynb             # exploratory notebook
 ├── main.py                            
