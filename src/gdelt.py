@@ -4,7 +4,7 @@ GDELT Data Extraction Script
 Creates daily oil-related sentiment features from GDELT via BigQuery.
 
 This script does not download full articles, it aggregates GDELT records 
-into daily features for ourmachine learning.
+into daily features for our machine learning models.
 
 Output:
     data/gdelt_oil_daily_{year}.parquet
@@ -22,7 +22,9 @@ from google.api_core.exceptions import Conflict
 # =============================================================================
 
 PROJECT_ID = "gdelt-oil-analysis"
-KEY_PATH = "credentials/gdelt-oil-analysis-fbbcd18e89f8.json"
+# Path to a Google Cloud service account key with BigQuery access. Never commit it:
+# credentials/ is in .gitignore.
+KEY_PATH = os.getenv("GDELT_KEY_PATH", "credentials/gdelt-oil-analysis.json")
 
 # Years to download (modify as needed)
 YEARS = [2021, 2022, 2023, 2024, 2025, 2026]

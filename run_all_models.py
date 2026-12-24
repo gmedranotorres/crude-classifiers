@@ -16,6 +16,13 @@ Usage:
     python run_all_models.py
 """
 
+import os
+
+# PyTorch and XGBoost each bring their own OpenMP library. On macOS, running
+# both with several threads crashes the process (segmentation fault), so use
+# one thread unless told otherwise. Must be set before they are imported.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import warnings
 from datetime import datetime
 from pathlib import Path

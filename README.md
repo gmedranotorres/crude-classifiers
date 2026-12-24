@@ -1,11 +1,13 @@
 # Predicting Next-Day WTI Direction with Market Data and Oil News
 
+A team project for Machine Learning for Public Policy (CAPP 30254) at the University of Chicago, spring 2026. The original repository is private to the course. This public copy keeps the full commit history, so each teammate's work appears under their own name.
+
 ## Team
 
-- María Hernández Velástegui
-- Brenda Jocelyn Sánchez Mendoza
-- Gabriela Norley Medrano Torres
-- Luis Emilio Santos Burgoa Suchomlinow
+- [María Hernández Velástegui](https://github.com/mariahernandezv)
+- [Brenda Jocelyn Sánchez Mendoza](https://github.com/jocelynsanchezm)
+- [Gabriela Norley Medrano Torres](https://github.com/gmedranotorres)
+- [Luis Emilio Santos Burgoa Suchomlinow](https://github.com/suchomlinow)
 
 ## Abstract
 
@@ -13,7 +15,23 @@ This project studies a simple but difficult question: can we predict whether the
 
 We compare linear and non-linear machine learning methods on the same time-ordered train/test split. The final comparison includes L1 logistic regression, L2 logistic regression, Elastic Net, Random Forest, XGBoost, and a small neural network, along with simple baselines. The main result is that the data do contain some predictive signal, but the signal is weak overall. The neural network reaches the best AUC-ROC at about 0.582, while L1 Lasso gives the best accuracy at about 0.576. A simple error analysis shows that performance is somewhat stronger during high-volatility periods and especially on days with especially high geopolitical oil-news coverage. The project suggests that recent momentum, macro-financial conditions, and oil-news intensity matter, but that next-day WTI direction remains a hard forecasting problem.
 
-## Project
+## Results
+
+The data cover 1,281 trading days, from February 2021 to December 2025, with 20 features. Every model is trained on the earlier 80% of days and tested on the last 20% (257 days), so no future information leaks into training. Results from the final run (`data/results/all_models_20260525_152831/`):
+
+| Model | Accuracy | Balanced accuracy | AUC-ROC |
+| --- | --- | --- | --- |
+| Neural network (MLP) | 0.545 | 0.538 | **0.582** |
+| L2 logistic regression (Ridge) | 0.537 | 0.552 | 0.578 |
+| XGBoost | 0.521 | 0.538 | 0.572 |
+| L1 logistic regression (Lasso) | **0.576** | **0.576** | 0.571 |
+| Elastic Net | 0.541 | 0.546 | 0.571 |
+| Random forest | 0.518 | 0.534 | 0.566 |
+| Baseline: always up | 0.471 | 0.500 | n/a |
+| Baseline: coin flip | 0.486 | 0.486 | n/a |
+| Baseline: momentum | 0.482 | 0.481 | n/a |
+
+Every model beats the three baselines, but no model is far above 0.5: next-day direction is hard to predict.
 
 ![Neural network predictions versus true outcomes](report/neural_network_truth_vs_prediction.png)
 
@@ -58,7 +76,6 @@ project-crude_classifiers/
 │   ├── gdelt/
 │   ├── processed/
 │   └── results/
-├── milestones/                        # milestone writeups
 ├── report/                            # final paper source and report figures
 │   ├── project_report.tex
 │   ├── wti_price_timeline.png
@@ -83,11 +100,9 @@ project-crude_classifiers/
 │   ├── plot_wti_intro.py              # introduction figure
 │   ├── plot_results_truth.py          # prediction vs truth figure
 │   └── error_analysis.py              # conditional error analysis
-├── exploratory/                       # final paper source and report figures
-│   ├── nonlinear_models.ipynb         # exploratory file
+├── exploratory/                       # exploratory notebook
+│   └── nonlinear_models.ipynb
 ├── run_all_models.py                  # unified final model comparison
-├── nonlinear_models.ipynb             # exploratory notebook
-├── main.py                            
 ├── pyproject.toml
 ├── uv.lock
 └── README.md
