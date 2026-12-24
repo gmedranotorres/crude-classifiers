@@ -39,16 +39,27 @@ Every model beats the three baselines, but no model is far above 0.5: next-day d
 ## Reproducible Workflow
 
 The official pipeline used in the report and presentation is the
-`run_all_models.py` workflow. It uses the saved processed dataset and runs the
-full final comparison with baselines, linear models, Random Forest, XGBoost,
-and the neural network.
+`run_all_models.py` workflow. It runs the full final comparison with baselines,
+linear models, Random Forest, XGBoost, and the neural network.
+
+The S&P 500 (S&P Dow Jones Indices) and the VIX and OVX volatility indexes (Cboe)
+are licensed data that can't be shared, so this repository doesn't include them
+or the merged dataset built from them. Download them again from FRED with a free
+API key ([request one here](https://fred.stlouisfed.org/docs/api/api_key.html)),
+then rebuild the dataset and run the models:
 
 ```bash
-uv run python run_all_models.py
+# 1. Download the FRED series for the same dates as the report
+FRED_API_KEY=your_key uv run python src/fred_api.py --start-date 2021-01-01 --end-date 2025-12-31
 
-# Optional: to rerun all data processing.
+# 2. Merge FRED and GDELT and build the features (data/processed/merged_dataset.csv)
 uv run python src/preprocessing.py
+
+# 3. Train and compare all models
+uv run python run_all_models.py
 ```
+
+The GDELT files in `data/gdelt/` are included, so step 1 needs only the FRED key.
 
 
 ## Data Sources

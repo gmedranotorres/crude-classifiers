@@ -66,3 +66,11 @@ presentation/*.synctex.gz
 presentation/*.nav
 presentation/*.snm
 presentation/*.toc
+
+# Licensed data (S&P 500, VIX, OVX) and files built from it: download from FRED, never commit
+data/fred/w_2_ovxcls.*
+data/fred/w_3_vixcls.*
+data/fred/w_4_sp500.*
+data/fred/fred_features.*
+data/processed/
+**/error_analysis_test_rows.csv
